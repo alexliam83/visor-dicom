@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Etiquetas DICOM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0369A1}a:hover{color:#075985}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+  <div style="width: 1200px; height: 800px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--side); border: 1px solid var(--line2); border-radius: 10px; overflow: hidden">
+
+    <header style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9zM8 8h.01"></path></svg>
+      <div style="display: flex; flex-direction: column; line-height: 1.25">
+        <h1 style="margin: 0; font-size: 14px; font-weight: 600">Etiquetas DICOM</h1>
+        <span style="font-size: 12px; color: var(--muted)">GARCÍA LÓPEZ, MARÍA · S3 Axial 1,25 mm</span>
+      </div>
+      <div style="margin-left: 16px; display: flex; align-items: center; gap: 4px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px">
+        <button type="button" aria-label="Imagen anterior" onClick="{{prev}}" style="width: 34px; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--idle); cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+        </button>
+        <span style="font: 500 12px 'JetBrains Mono', monospace; min-width: 96px; text-align: center">Imagen {{img}} / 248</span>
+        <button type="button" aria-label="Imagen siguiente" onClick="{{next}}" style="width: 34px; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--idle); cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+      </div>
+      <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer">
+        <input type="checkbox" checked="{{follow}}" onChange="{{toggleFollow}}" style="accent-color: {{accent}}">
+        Seguir al visor activo
+      </label>
+      <button type="button" aria-label="Cerrar" style="margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--idle); cursor: pointer; display: flex; align-items: center; justify-content: center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line)">
+      <div style="position: relative; flex: 0 1 300px">
+        <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar etiqueta</label>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 10px; top: 9px"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-4-4"></path></svg>
+        <input id="q" type="search" value="{{query}}" onInput="{{onQuery}}" placeholder="Etiqueta, nombre o valor (p. ej. 0028,0030)" style="width: 100%; box-sizing: border-box; height: 34px; border-radius: 8px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); padding: 0 10px 0 32px; font-size: 13px">
+      </div>
+      <div role="group" aria-label="Categoría" style="display: flex; flex-wrap: wrap; gap: 4px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="7">
+          <button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}} <span style="font: 400 11px 'JetBrains Mono', monospace; opacity: .75">{{c.n}}</span></button>
+        </sc-for>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 14px">
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer">
+          <input type="checkbox" checked="{{showPrivate}}" onChange="{{togglePrivate}}" style="accent-color: {{accent}}">
+          Privadas
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer">
+          <input type="checkbox" checked="{{showDiff}}" onChange="{{toggleDiff}}" style="accent-color: {{accent}}">
+          Resaltar cambios entre imágenes
+        </label>
+      </div>
+    </div>
+
+    <div style="flex: 1; min-height: 0; overflow: auto">
+      <table style="width: 100%; border-collapse: collapse; font-size: 12.5px">
+        <thead>
+          <tr style="position: sticky; top: 0; background: var(--panel); text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em">
+            <th scope="col" style="padding: 8px 14px; font-weight: 600; width: 120px; border-bottom: 1px solid var(--line)">Etiqueta</th>
+            <th scope="col" style="padding: 8px 10px; font-weight: 600; width: 260px; border-bottom: 1px solid var(--line)">Nombre</th>
+            <th scope="col" style="padding: 8px 10px; font-weight: 600; width: 44px; border-bottom: 1px solid var(--line)">VR</th>
+            <th scope="col" style="padding: 8px 10px; font-weight: 600; width: 60px; text-align: right; border-bottom: 1px solid var(--line)">Long.</th>
+            <th scope="col" style="padding: 8px 14px 8px 10px; font-weight: 600; border-bottom: 1px solid var(--line)">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="20">
+            <tr onClick="{{r.select}}" style="{{r.style}}">
+              <td style="padding: 6px 14px; font-family: 'JetBrains Mono', monospace; color: {{r.tagColor}}; white-space: nowrap">
+                <span style="display: inline-flex; align-items: center; gap: 4px; padding-left: {{r.indent}}">
+                  <sc-if value="{{r.isSeq}}" hint-placeholder-val="{{ false }}">
+                    <button type="button" aria-label="{{r.toggleLabel}}" aria-expanded="{{r.expanded}}" onClick="{{r.toggle}}" style="width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: var(--card); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.chev}}"></path></svg>
+                    </button>
+                  </sc-if>
+                  {{r.tag}}
+                </span>
+              </td>
+              <td style="padding: 6px 10px">{{r.name}}</td>
+              <td style="padding: 6px 10px; font-family: 'JetBrains Mono', monospace; color: var(--muted)">{{r.vr}}</td>
+              <td style="padding: 6px 10px; font-family: 'JetBrains Mono', monospace; color: var(--muted); text-align: right">{{r.len}}</td>
+              <td style="padding: 6px 14px 6px 10px; font-family: 'JetBrains Mono', monospace; word-break: break-all">
+                {{r.value}}
+                <sc-if value="{{r.changed}}" hint-placeholder-val="{{ false }}">
+                  <span style="margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: var(--chgBg); color: var(--chgText); font: 500 10px Inter, sans-serif">cambia</span>
+                </sc-if>
+              </td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 40px; text-align: center; color: var(--muted)">Ninguna etiqueta coincide con la búsqueda.</p>
+      </sc-if>
+    </div>
+
+    <footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted)">
+      <span>{{count}}</span>
+      <span>Sintaxis: <span style="color: var(--text2); font-family: 'JetBrains Mono', monospace">1.2.840.10008.1.2.4.90</span> (JPEG 2000 sin pérdida)</span>
+      <span>Archivo: <span style="color: var(--text2); font-family: 'JetBrains Mono', monospace">IM000112.dcm · 486 KB</span></span>
+      <div style="margin-left: auto; display: flex; gap: 8px">
+        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); cursor: pointer">Copiar selección</button>
+        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); cursor: pointer">Exportar TXT</button>
+        <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: {{accent}}; color: #04121C; font-weight: 600; cursor: pointer">Exportar JSON</button>
+      </div>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#38BDF8","options":["#38BDF8","#F5B942","#A78BFA","#4ADE80"]},"theme":{"editor":"enum","options":["system","light","dark"],"default":"system"},"$preview":{"width":1200,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { img: 112, follow: true, query: '', cat: 'all', showPrivate: false, showDiff: true, open: { s1: true }, sel: '0028,0030', sysDark: true };
+  }
+  componentDidMount() {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    this.mq = window.matchMedia('(prefers-color-scheme: dark)');
+    this.onMq = () => this.setState({ sysDark: this.mq.matches });
+    this.onMq();
+    if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#38BDF8';
+    const mode = this.props.theme ?? 'system';
+    const dark = mode === 'dark' || (mode === 'system' && this.state.sysDark);
+    const T = dark ? {
+      bg: '#07090C', panel: '#11151C', side: '#0E1218', sunk: '#0B0E13', raised: '#161B23', card: '#1A212B',
+      line: '#222935', line2: '#2B3340', text: '#E6E9EF', text2: '#C9D0DB', muted: '#9AA3B2', idle: '#C9D0DB',
+      sel: '#13263A', tag: '#7DD3FC', priv: '#C4B5FD', chgBg: '#3A2A0A', chgText: '#FCD34D', zebra: '#10151C'
+    } : {
+      bg: '#E9EDF2', panel: '#FFFFFF', side: '#FFFFFF', sunk: '#EEF1F5', raised: '#FFFFFF', card: '#E6EBF1',
+      line: '#D9DEE6', line2: '#C3CAD5', text: '#141A23', text2: '#2F3947', muted: '#566173', idle: '#2F3947',
+      sel: '#E0F2FE', tag: '#075985', priv: '#6D28D9', chgBg: '#FEF3C7', chgText: '#78350F', zebra: '#F6F8FA'
+    };
+    const vars = Object.keys(T).map((k) => '--' + k + ': ' + T[k]).join('; ');
+    const rootStyle = vars + '; font-family: Inter, system-ui, sans-serif; color: var(--text); background: var(--bg); color-scheme: ' + (dark ? 'dark' : 'light') + '; width: 1200px; height: 800px; font-size: 13px';
+
+    const img = this.state.img;
+    const z = -140.5 - (img - 112) * 1.25;
+    const fmt = (n) => n.toFixed(2).replace(/\.?0+$/, '');
+    // [tag, nombre, VR, valor, categoría, cambia, id de secuencia, hijos]
+    const D = [
+      ['0002,0010', 'Transfer Syntax UID', 'UI', '1.2.840.10008.1.2.4.90', 'meta'],
+      ['0002,0012', 'Implementation Class UID', 'UI', '1.2.826.0.1.3680043.2.1143', 'meta'],
+      ['0008,0008', 'Image Type', 'CS', 'ORIGINAL\\PRIMARY\\AXIAL', 'image'],
+      ['0008,0016', 'SOP Class UID', 'UI', '1.2.840.10008.5.1.4.1.1.2 (CT Image Storage)', 'image'],
+      ['0008,0018', 'SOP Instance UID', 'UI', '1.2.840.113619.2.55.3.4120.' + (870 + img), 'image', true],
+      ['0008,0020', 'Study Date', 'DA', '20261114', 'study'],
+      ['0008,0030', 'Study Time', 'TM', '093512.000', 'study'],
+      ['0008,0050', 'Accession Number', 'SH', 'A26-118422', 'study'],
+      ['0008,0060', 'Modality', 'CS', 'CT', 'series'],
+      ['0008,0070', 'Manufacturer', 'LO', '[FABRICANTE]', 'equip'],
+      ['0008,0080', 'Institution Name', 'LO', 'Hospital General', 'equip'],
+      ['0008,1030', 'Study Description', 'LO', 'TC Tórax con contraste', 'study'],
+      ['0008,103E', 'Series Description', 'LO', 'Axial 1,25 mm', 'series'],
+      ['0008,1140', 'Referenced Image Sequence', 'SQ', '1 elemento', 'image', false, 's1', [
+        ['FFFE,E000', 'Item #1', '', '', 'image'],
+        ['0008,1150', 'Referenced SOP Class UID', 'UI', '1.2.840.10008.5.1.4.1.1.2', 'image'],
+        ['0008,1155', 'Referenced SOP Instance UID', 'UI', '1.2.840.113619.2.55.3.4120.2', 'image'],
+      ]],
+      ['0009,1001', 'Privada [FABRICANTE] · Nombre de protocolo', 'LO', 'TORAX_CTA_V3', 'private'],
+      ['0009,1027', 'Privada [FABRICANTE] · Tiempo de escaneo', 'SL', '1450', 'private'],
+      ['0010,0010', 'Patient Name', 'PN', 'GARCIA LOPEZ^MARIA', 'patient'],
+      ['0010,0020', 'Patient ID', 'LO', '0045821', 'patient'],
+      ['0010,0030', 'Patient Birth Date', 'DA', '19680305', 'patient'],
+      ['0010,0040', 'Patient Sex', 'CS', 'F', 'patient'],
+      ['0018,0050', 'Slice Thickness', 'DS', '1.25', 'image'],
+      ['0018,0060', 'KVP', 'DS', '120', 'equip'],
+      ['0018,1151', 'X-Ray Tube Current', 'IS', String(178 + (img % 5)), 'equip', true],
+      ['0018,5100', 'Patient Position', 'CS', 'HFS', 'series'],
+      ['0020,000D', 'Study Instance UID', 'UI', '1.2.840.113619.2.55.3.4120.1', 'study'],
+      ['0020,000E', 'Series Instance UID', 'UI', '1.2.840.113619.2.55.3.4120.3', 'series'],
+      ['0020,0011', 'Series Number', 'IS', '3', 'series'],
+      ['0020,0013', 'Instance Number', 'IS', String(img), 'image', true],
+      ['0020,0032', 'Image Position (Patient)', 'DS', '-187.5\\-205.3\\' + fmt(z), 'image', true],
+      ['0020,0037', 'Image Orientation (Patient)', 'DS', '1\\0\\0\\0\\1\\0', 'image'],
+      ['0020,1041', 'Slice Location', 'DS', fmt(z), 'image', true],
+      ['0028,0010', 'Rows', 'US', '512', 'image'],
+      ['0028,0011', 'Columns', 'US', '512', 'image'],
+      ['0028,0030', 'Pixel Spacing', 'DS', '0.742188\\0.742188', 'image'],
+      ['0028,0100', 'Bits Allocated', 'US', '16', 'image'],
+      ['0028,1050', 'Window Center', 'DS', '-600\\40', 'image'],
+      ['0028,1051', 'Window Width', 'DS', '1500\\350', 'image'],
+      ['0028,1052', 'Rescale Intercept', 'DS', '-1024', 'image'],
+      ['0028,1053', 'Rescale Slope', 'DS', '1', 'image'],
+      ['0040,0275', 'Request Attributes Sequence', 'SQ', '1 elemento', 'study', false, 's2', [
+        ['FFFE,E000', 'Item #1', '', '', 'study'],
+        ['0040,1001', 'Requested Procedure ID', 'SH', 'RP-55102', 'study'],
+        ['0040,0009', 'Scheduled Procedure Step ID', 'SH', 'SPS-88310', 'study'],
+      ]],
+      ['7FE0,0010', 'Pixel Data', 'OB', '<datos de imagen · 486 KB>', 'image'],
+    ];
+    const CATS = [['all', 'Todas'], ['patient', 'Paciente'], ['study', 'Estudio'], ['series', 'Serie'], ['equip', 'Equipo'], ['image', 'Imagen'], ['meta', 'Meta']];
+    const visiblePriv = (d) => this.state.showPrivate || d[4] !== 'private';
+    const cats = CATS.map(([id, label]) => {
+      const on = this.state.cat === id;
+      const n = D.filter((d) => visiblePriv(d) && (id === 'all' || d[4] === id)).length;
+      return { label, n, pressed: on ? 'true' : 'false', pick: () => this.setState({ cat: id }), style: 'height: 32px; padding: 0 10px; border-radius: 16px; cursor: pointer; font-size: 12px; ' + (on ? 'background: ' + accent + '; color: #04121C; border: 1px solid ' + accent : 'background: transparent; color: var(--text2); border: 1px solid var(--line2)') };
+    });
+    const q = this.state.query.trim().toLowerCase();
+    const match = (d) => !q || (d[0] + ' ' + d[1] + ' ' + d[3]).toLowerCase().includes(q) || d[0].replace(',', '').toLowerCase().includes(q.replace(/[(),\s]/g, ''));
+    const rows = [];
+    let k = 0;
+    const push = (d, depth) => {
+      const isSeq = d[2] === 'SQ';
+      const id = d[6];
+      const expanded = isSeq && !!this.state.open[id];
+      const selected = this.state.sel === d[0] + depth;
+      const changed = this.state.showDiff && !!d[5];
+      const bg = selected ? 'var(--sel)' : (k % 2 ? 'var(--zebra)' : 'transparent');
+      k++;
+      rows.push({
+        tag: '(' + d[0] + ')', name: d[1], vr: d[2], value: d[3],
+        len: d[2] ? String(d[2] === 'SQ' ? 'indef.' : (d[3].length + (d[3].length % 2))) : '',
+        indent: (depth * 22) + 'px',
+        tagColor: d[4] === 'private' ? 'var(--priv)' : 'var(--tag)',
+        isSeq, expanded: expanded ? 'true' : 'false', changed,
+        toggleLabel: (expanded ? 'Contraer ' : 'Expandir ') + d[1],
+        chev: expanded ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6',
+        toggle: () => this.setState({ open: Object.assign({}, this.state.open, { [id]: !this.state.open[id] }) }),
+        select: () => this.setState({ sel: d[0] + depth }),
+        style: 'cursor: default; border-bottom: 1px solid var(--line); background: ' + bg + (selected ? '; box-shadow: inset 3px 0 0 ' + accent : ''),
+      });
+      if (expanded) d[7].forEach((c) => push(c, depth + 1));
+    };
+    D.filter((d) => visiblePriv(d) && (this.state.cat === 'all' || d[4] === this.state.cat) && (match(d) || (d[7] || []).some(match))).forEach((d) => push(d, 0));
+    const total = D.filter(visiblePriv).length;
+    return {
+      accent, rootStyle, img, rows, cats,
+      empty: rows.length === 0,
+      count: rows.length + ' de ' + total + ' etiquetas',
+      query: this.state.query,
+      onQuery: (e) => this.setState({ query: e.target.value }),
+      follow: this.state.follow, toggleFollow: () => this.setState({ follow: !this.state.follow }),
+      showPrivate: this.state.showPrivate, togglePrivate: () => this.setState({ showPrivate: !this.state.showPrivate }),
+      showDiff: this.state.showDiff, toggleDiff: () => this.setState({ showDiff: !this.state.showDiff }),
+      prev: () => this.setState({ img: Math.max(1, img - 1) }),
+      next: () => this.setState({ img: Math.min(248, img + 1) }),
+    };
+  }
+}
+</script>
+</body>
+</html>

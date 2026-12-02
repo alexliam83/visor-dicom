@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Visor DICOM – rejilla</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0369A1}a:hover{color:#075985}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line)">
+    <div style="display: flex; align-items: center; gap: 10px; padding-right: 8px">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v18M3 12h18"></path></svg>
+      <div style="display: flex; flex-direction: column; line-height: 1.2">
+        <span style="font-weight: 600; font-size: 14px">Visor DICOM</span>
+        <span style="font-size: 11px; color: var(--muted)">Local · sin PACS conectado</span>
+      </div>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+      <div role="group" aria-label="{{g.label}}" style="display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px">
+        <sc-for list="{{g.tools}}" as="t" hint-placeholder-count="4">
+          <button type="button" aria-label="{{t.label}}" title="{{t.label}}" onClick="{{t.pick}}" style="{{t.style}}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+
+    <div role="group" aria-label="Disposición" style="display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px">
+      <sc-for list="{{layouts}}" as="l" hint-placeholder-count="4">
+        <button type="button" onClick="{{l.pick}}" style="{{l.style}}">{{l.label}}</button>
+      </sc-for>
+    </div>
+
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
+      <div role="group" aria-label="Tema" style="display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px">
+        <sc-for list="{{themes}}" as="m" hint-placeholder-count="3">
+          <button type="button" aria-label="{{m.label}}" title="{{m.label}}" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="{{m.style}}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.d}}"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+      <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); font-size: 13px; cursor: pointer">Abrir…</button>
+      <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: {{accent}}; color: #04121C; font-weight: 600; font-size: 13px; cursor: pointer">Exportar</button>
+    </div>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+
+    <aside aria-label="Estudios y series" style="flex: 1 1 260px; max-width: 280px; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0">
+      <div style="padding: 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+        <label for="buscar" style="font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em">Estudios</label>
+        <input id="buscar" type="search" placeholder="Paciente, ID, fecha…" style="height: 34px; border-radius: 8px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); padding: 0 10px; font-size: 13px">
+      </div>
+      <div style="padding: 12px; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--line); background: var(--card)">
+        <span style="font-weight: 600">GARCÍA LÓPEZ, MARÍA</span>
+        <span style="font-size: 12px; color: var(--muted)">ID 0045821 · F · 58 a</span>
+        <span style="font-size: 12px; color: var(--muted)">TC Tórax con contraste · 14/11/2026</span>
+      </div>
+      <div style="flex: 1; overflow: auto; padding: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+        <sc-for list="{{series}}" as="s" hint-placeholder-count="6">
+          <button type="button" style="{{s.style}}">
+            <div style="aspect-ratio: 1; border-radius: 6px; background: #000; position: relative; overflow: hidden">
+              <div style="position: absolute; left: 14%; top: 22%; width: 72%; height: 56%; border-radius: 50%; background: {{s.tone}}"></div>
+              <div style="position: absolute; left: 24%; top: 32%; width: 22%; height: 34%; border-radius: 50%; background: #0A0C0F"></div>
+              <div style="position: absolute; right: 24%; top: 32%; width: 22%; height: 34%; border-radius: 50%; background: #0A0C0F"></div>
+              <span style="position: absolute; top: 4px; left: 5px; font: 500 10px 'JetBrains Mono', monospace; color: #E6E9EF">{{s.mod}}</span>
+              <span style="position: absolute; bottom: 4px; right: 5px; font: 500 10px 'JetBrains Mono', monospace; color: #E6E9EF">{{s.count}}</span>
+            </div>
+            <span style="font-size: 11px; color: var(--text2); text-align: left; line-height: 1.3">{{s.name}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: #000">
+      <div style="{{gridStyle}}">
+        <sc-for list="{{viewports}}" as="v" hint-placeholder-count="4">
+          <div style="{{v.style}}">
+            <div style="position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1.35; transform: translate(-50%, -50%); border-radius: 50%; background: #5A5F66; box-shadow: inset 0 0 0 6px #8A9098"></div>
+            <div style="position: absolute; left: 31%; top: 34%; width: 16%; height: 32%; border-radius: 46%; background: #101215"></div>
+            <div style="position: absolute; right: 31%; top: 34%; width: 16%; height: 32%; border-radius: 46%; background: #101215"></div>
+            <div style="position: absolute; left: 46%; top: 40%; width: 10%; height: 16%; border-radius: 50%; background: #7C8189"></div>
+            <div style="position: absolute; left: 48.5%; top: 63%; width: 5%; aspect-ratio: 1; border-radius: 50%; background: #E8EAED"></div>
+
+            <sc-if value="{{v.measured}}" hint-placeholder-val="{{ false }}">
+              <svg style="position: absolute; inset: 0; width: 100%; height: 100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="33" y1="42" x2="45" y2="60" stroke="#F5B942" stroke-width="0.4"></line>
+                <ellipse cx="51" cy="48" rx="5" ry="7" fill="none" stroke="#4ADE80" stroke-width="0.35"></ellipse>
+              </svg>
+              <span style="position: absolute; left: 22%; top: 60%; font: 500 11px 'JetBrains Mono', monospace; color: #F5B942">42,3 mm</span>
+              <span style="position: absolute; left: 57%; top: 40%; font: 500 11px 'JetBrains Mono', monospace; color: #4ADE80; white-space: pre-line">Media 38 HU
+DE 12 · 2,4 cm²</span>
+            </sc-if>
+
+            <div style="position: absolute; top: 8px; left: 10px; font: 400 11px/1.5 'JetBrains Mono', monospace; color: #D7DDE6; white-space: pre-line">{{v.tl}}</div>
+            <div style="position: absolute; top: 8px; right: 10px; text-align: right; font: 400 11px/1.5 'JetBrains Mono', monospace; color: #D7DDE6; white-space: pre-line">{{v.tr}}</div>
+            <div style="position: absolute; bottom: 8px; left: 10px; font: 400 11px/1.5 'JetBrains Mono', monospace; color: #D7DDE6; white-space: pre-line">{{v.bl}}</div>
+            <div style="position: absolute; bottom: 8px; right: 10px; text-align: right; font: 400 11px/1.5 'JetBrains Mono', monospace; color: #D7DDE6; white-space: pre-line">{{v.br}}</div>
+            <span style="position: absolute; left: 8px; top: 50%; font: 600 12px 'JetBrains Mono', monospace; color: #FDE68A">R</span>
+            <span style="position: absolute; right: 8px; top: 50%; font: 600 12px 'JetBrains Mono', monospace; color: #FDE68A">L</span>
+            <div style="position: absolute; right: 4px; top: 30%; height: 40%; width: 4px; border-radius: 2px; background: #1C222C">
+              <div style="height: 22%; margin-top: {{v.scroll}}; border-radius: 2px; background: #9AA3B2"></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line)">
+        <button type="button" aria-label="Reproducir cine" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg>
+        </button>
+        <label for="fps" style="font-size: 12px; color: var(--muted)">FPS</label>
+        <input id="fps" type="number" value="15" style="width: 52px; height: 30px; border-radius: 6px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); padding: 0 6px">
+        <label for="corte" style="font-size: 12px; color: var(--muted)">Corte</label>
+        <input id="corte" type="range" min="1" max="248" value="112" style="flex: 1 1 200px; accent-color: {{accent}}">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; color: var(--text2)">112 / 248</span>
+        <span style="padding: 4px 8px; border-radius: 6px; background: var(--sel); color: var(--selText); font-size: 12px">Sincronización: posición + W/L</span>
+      </div>
+    </main>
+
+    <aside aria-label="Panel derecho" style="flex: 1 1 240px; max-width: 260px; background: var(--side); border-left: 1px solid var(--line); display: flex; flex-direction: column">
+      <section style="padding: 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em">Ventana / nivel</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{presets}}" as="p" hint-placeholder-count="6">
+            <button type="button" onClick="{{p.pick}}" style="{{p.style}}">
+              <span>{{p.name}}</span>
+              <span style="font: 400 10px 'JetBrains Mono', monospace; color: var(--muted)">{{p.vals}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+      <section style="padding: 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em">Mediciones (2)</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; padding: 8px; border-radius: 6px; background: var(--card)"><span>Longitud</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--amber)">42,3 mm</span></div>
+          <div style="display: flex; justify-content: space-between; padding: 8px; border-radius: 6px; background: var(--card)"><span>ROI elíptica</span><span style="font-family: 'JetBrains Mono', monospace; color: var(--green)">38 HU</span></div>
+        </div>
+      </section>
+      <section style="padding: 12px; display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0 0 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em">Imagen</h2>
+        <sc-for list="{{info}}" as="i" hint-placeholder-count="5">
+          <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px"><span style="color: var(--muted)">{{i.k}}</span><span style="font-family: 'JetBrains Mono', monospace">{{i.v}}</span></div>
+        </sc-for>
+        <button type="button" style="margin-top: 8px; height: 34px; border-radius: 8px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); cursor: pointer">Ver todas las etiquetas DICOM</button>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#38BDF8","options":["#38BDF8","#F5B942","#A78BFA","#4ADE80"]},"theme":{"editor":"enum","options":["system","light","dark"],"default":"system"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tool: 'wl', layout: '2x2', preset: 'Pulmón', theme: null, sysDark: true };
+  }
+  componentDidMount() {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    this.mq = window.matchMedia('(prefers-color-scheme: dark)');
+    this.onMq = () => this.setState({ sysDark: this.mq.matches });
+    this.onMq();
+    if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#38BDF8';
+    const mode = this.state.theme ?? this.props.theme ?? 'system';
+    const dark = mode === 'dark' || (mode === 'system' && this.state.sysDark);
+    const T = dark ? {
+      bg: '#07090C', panel: '#11151C', side: '#0E1218', sunk: '#0B0E13', raised: '#161B23', card: '#131923',
+      line: '#222935', line2: '#2B3340', text: '#E6E9EF', text2: '#C9D0DB', muted: '#9AA3B2',
+      sel: '#13263A', selText: '#7DD3FC', amber: '#F5B942', green: '#4ADE80', gutter: '#1A1F27', idle: '#C9D0DB'
+    } : {
+      bg: '#E9EDF2', panel: '#FFFFFF', side: '#F7F9FB', sunk: '#EEF1F5', raised: '#FFFFFF', card: '#EEF2F7',
+      line: '#D9DEE6', line2: '#C3CAD5', text: '#141A23', text2: '#2F3947', muted: '#566173',
+      sel: '#E0F2FE', selText: '#075985', amber: '#9A4A06', green: '#166534', gutter: '#C3CAD5', idle: '#2F3947'
+    };
+    const vars = Object.keys(T).map((k) => '--' + k + ': ' + T[k]).join('; ');
+    const rootStyle = vars + '; font-family: Inter, system-ui, sans-serif; color: var(--text); background: var(--bg); color-scheme: ' + (dark ? 'dark' : 'light') + '; height: 900px; display: flex; flex-direction: column; font-size: 13px';
+
+    const btn = (on) => 'width: 36px; height: 36px; border-radius: 6px; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; ' + (on ? 'background: ' + accent + '; color: #04121C' : 'background: transparent; color: var(--idle)');
+    const G = [
+      { label: 'Navegación', tools: [
+        ['wl', 'Ventana/nivel (W)', 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 3v18'],
+        ['pan', 'Desplazar (P)', 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'],
+        ['zoom', 'Zoom (Z)', 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-4-4M8 11h6M11 8v6'],
+        ['scroll', 'Recorrer cortes (S)', 'M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4'],
+        ['mag', 'Lupa', 'M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM20 20l-5.5-5.5']] },
+      { label: 'Medidas', tools: [
+        ['len', 'Longitud (L)', 'M5 19L19 5M5 19v-4M5 19h4M19 5h-4M19 5v4'],
+        ['ang', 'Ángulo (A)', 'M4 20h16M4 20L16 6M10 20a6 6 0 0 0-2-4.5'],
+        ['cobb', 'Ángulo de Cobb', 'M3 7l8 3M21 7l-8 3M3 17l8-3M21 17l-8-3'],
+        ['ell', 'ROI elíptica', 'M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z'],
+        ['rect', 'ROI rectangular', 'M4 6h16v12H4z'],
+        ['free', 'ROI a mano alzada', 'M4 15c2-6 6-9 9-7s1 6 4 6 3-3 3-3'],
+        ['probe', 'Sonda (HU)', 'M12 3v6M12 15v6M3 12h6M15 12h6'],
+        ['arrow', 'Flecha con texto', 'M5 19L19 5M19 5h-7M19 5v7']] },
+      { label: 'Imagen', tools: [
+        ['inv', 'Invertir', 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'],
+        ['rot', 'Rotar 90°', 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7'],
+        ['flip', 'Voltear horizontal', 'M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z'],
+        ['reset', 'Restablecer', 'M4 4v6h6M5 15a8 8 0 1 0 1-8.5L4 10']] },
+      { label: 'Avanzado', tools: [
+        ['mpr', 'MPR', 'M12 3v18M3 12h18M7 7h10v10H7z'],
+        ['3d', 'Volumen 3D', 'M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7'],
+        ['sync', 'Sincronizar series', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+        ['tags', 'Etiquetas DICOM', 'M4 4h7l9 9-7 7-9-9zM8 8h.01']] },
+    ];
+    const groups = G.map((g) => ({ label: g.label, tools: g.tools.map(([id, label, d]) => ({ label, d, style: btn(this.state.tool === id), pick: () => this.setState({ tool: id }) })) }));
+    const themes = [
+      ['system', 'Tema del sistema', 'M3 5h18v11H3zM8 20h8M12 16v4'],
+      ['light', 'Tema claro', 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
+      ['dark', 'Tema oscuro', 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],
+    ].map(([id, label, d]) => ({ label, d, pressed: mode === id ? 'true' : 'false', style: btn(mode === id), pick: () => this.setState({ theme: id }) }));
+    const layouts = ['1×1', '1×2', '2×2', '3×3'].map((label) => {
+      const id = label.replace('×', 'x');
+      const on = this.state.layout === id;
+      return { label, pick: () => this.setState({ layout: id }), style: 'height: 36px; min-width: 40px; padding: 0 8px; border-radius: 6px; border: 0; cursor: pointer; font: 500 12px JetBrains Mono, monospace; ' + (on ? 'background: ' + accent + '; color: #04121C' : 'background: transparent; color: var(--idle)') };
+    });
+    const dims = { '1x1': [1, 1], '1x2': [2, 1], '2x2': [2, 2], '3x3': [3, 3] }[this.state.layout];
+    const n = dims[0] * dims[1];
+    const base = [
+      { s: 'S3 · Axial 1,25 mm', measured: true },
+      { s: 'S4 · Axial pulmón', measured: false },
+      { s: 'S5 · Coronal', measured: false },
+      { s: 'S6 · Sagital', measured: false },
+    ];
+    const viewports = Array.from({ length: n }, (_, i) => {
+      const b = base[i % 4];
+      const img = 112 - i * 7;
+      return {
+        measured: b.measured,
+        style: 'position: relative; overflow: hidden; background: #000; border: 2px solid ' + (i === 0 ? accent : '#1A1F27'),
+        tl: 'GARCÍA LÓPEZ, MARÍA\n0045821\n' + b.s,
+        tr: 'TC Tórax c/c\n14/11/2026\nHospital General',
+        bl: 'Img ' + img + ' / 248\nPos -' + (140 + i * 9) + ',5 mm\nGrosor 1,25 mm',
+        br: 'W 1500  L -600\nZoom 118 %\n512 × 512',
+        scroll: Math.round((img / 248) * 78) + '%',
+      };
+    });
+    const gridStyle = 'flex: 1; min-height: 0; display: grid; gap: 2px; background: var(--gutter); grid-template-columns: repeat(' + dims[0] + ', minmax(0, 1fr)); grid-template-rows: repeat(' + dims[1] + ', minmax(0, 1fr))';
+    const series = [
+      ['TC', 'Topograma', 2, '#6B7079'], ['TC', 'Axial 1,25 mm', 248, '#70757E'], ['TC', 'Axial pulmón', 248, '#5D626B'],
+      ['TC', 'Coronal MPR', 180, '#676C75'], ['TC', 'Sagital MPR', 176, '#61666F'], ['SR', 'Informe dosis', 1, '#3A3F47'],
+    ].map(([mod, name, count, tone], i) => ({ mod, name, count, tone, style: 'display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; cursor: pointer; background: var(--card); border: 1px solid ' + (i === 1 ? accent : 'var(--line)') }));
+    const presets = [['Pulmón', '1500/-600'], ['Mediastino', '350/40'], ['Hueso', '2000/500'], ['Cerebro', '80/40'], ['Abdomen', '400/50'], ['Hígado', '150/30']].map(([name, vals]) => {
+      const on = this.state.preset === name;
+      return { name, vals, pick: () => this.setState({ preset: name }), style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; border-radius: 6px; cursor: pointer; color: var(--text); font-size: 12px; background: ' + (on ? 'var(--sel)' : 'var(--card)') + '; border: 1px solid ' + (on ? accent : 'transparent') };
+    });
+    const info = [{ k: 'Modalidad', v: 'CT' }, { k: 'Matriz', v: '512×512' }, { k: 'Píxel', v: '0,74 mm' }, { k: 'kVp / mAs', v: '120 / 180' }, { k: 'Sintaxis', v: 'JPEG 2000' }];
+    return { accent, rootStyle, groups, themes, layouts, viewports, gridStyle, series, presets, info };
+  }
+}
+</script>
+</body>
+</html>

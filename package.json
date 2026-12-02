@@ -1,0 +1,28 @@
+{
+  "name": "visor-dicom",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@cornerstonejs/core": "^3.33.5",
+    "@cornerstonejs/dicom-image-loader": "^3.33.5",
+    "@cornerstonejs/tools": "^3.33.5",
+    "dcmjs": "^1.1.0",
+    "dicom-parser": "^1.8.21"
+  },
+  "devDependencies": {
+    "@originjs/vite-plugin-commonjs": "^1.0.3",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.1",
+    "wait-on": "^9.5.1"
+  }
+}

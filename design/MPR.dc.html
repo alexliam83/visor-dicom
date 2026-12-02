@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Visor DICOM – MPR y 3D</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07090C}
+a{color:#7DD3FC}a:hover{color:#BAE6FD}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #E6E9EF; background: #07090C; height: 900px; display: flex; flex-direction: column; font-size: 13px">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; background: #11151C; border-bottom: 1px solid #222935">
+    <span style="font-weight: 600; font-size: 14px">MPR · TC Tórax c/c · S3 Axial 1,25 mm</span>
+    <div role="group" aria-label="Modo" style="display: flex; gap: 2px; padding: 3px; background: #0B0E13; border: 1px solid #222935; border-radius: 8px">
+      <button type="button" style="height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: #38BDF8; color: #04121C; font-weight: 600">Ortogonal</button>
+      <button type="button" style="height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: #C9D0DB">Oblicuo</button>
+      <button type="button" style="height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: #C9D0DB">MIP</button>
+      <button type="button" style="height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: #C9D0DB">MinIP</button>
+    </div>
+    <label for="slab" style="font-size: 12px; color: #9AA3B2">Grosor de slab</label>
+    <input id="slab" type="range" min="1" max="50" value="10" style="width: 140px; accent-color: #38BDF8">
+    <span style="font: 500 12px 'JetBrains Mono', monospace">10 mm</span>
+    <button type="button" style="margin-left: auto; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2B3340; background: #161B23; color: #E6E9EF">Volver a la rejilla</button>
+  </header>
+  <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2px; background: #1A1F27">
+
+    <div style="position: relative; overflow: hidden; background: #000; border: 2px solid #38BDF8">
+      <div style="position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1.35; transform: translate(-50%, -50%); border-radius: 50%; background: #5A5F66; box-shadow: inset 0 0 0 6px #8A9098"></div>
+      <div style="position: absolute; left: 31%; top: 34%; width: 16%; height: 32%; border-radius: 46%; background: #101215"></div>
+      <div style="position: absolute; right: 31%; top: 34%; width: 16%; height: 32%; border-radius: 46%; background: #101215"></div>
+      <div style="position: absolute; left: 0; right: 0; top: 48%; height: 1px; background: #F87171"></div>
+      <div style="position: absolute; top: 0; bottom: 0; left: 52%; width: 1px; background: #4ADE80"></div>
+      <span style="position: absolute; top: 8px; left: 10px; font: 600 12px 'JetBrains Mono', monospace; color: #38BDF8">AXIAL</span>
+      <span style="position: absolute; bottom: 8px; right: 10px; font: 400 11px 'JetBrains Mono', monospace; color: #D7DDE6">W 1500 L -600</span>
+    </div>
+
+    <div style="position: relative; overflow: hidden; background: #000; border: 2px solid #1A1F27">
+      <div style="position: absolute; left: 50%; top: 52%; width: 38%; height: 78%; transform: translate(-50%, -50%); border-radius: 40%; background: #5A5F66; box-shadow: inset 0 0 0 6px #8A9098"></div>
+      <div style="position: absolute; left: 39%; top: 22%; width: 22%; height: 50%; border-radius: 45%; background: #101215"></div>
+      <div style="position: absolute; left: 0; right: 0; top: 40%; height: 1px; background: #38BDF8"></div>
+      <div style="position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #4ADE80"></div>
+      <span style="position: absolute; top: 8px; left: 10px; font: 600 12px 'JetBrains Mono', monospace; color: #F87171">SAGITAL</span>
+    </div>
+
+    <div style="position: relative; overflow: hidden; background: #000; border: 2px solid #1A1F27">
+      <div style="position: absolute; left: 50%; top: 52%; width: 64%; height: 78%; transform: translate(-50%, -50%); border-radius: 38%; background: #5A5F66; box-shadow: inset 0 0 0 6px #8A9098"></div>
+      <div style="position: absolute; left: 26%; top: 24%; width: 20%; height: 48%; border-radius: 45%; background: #101215"></div>
+      <div style="position: absolute; right: 26%; top: 24%; width: 20%; height: 48%; border-radius: 45%; background: #101215"></div>
+      <div style="position: absolute; left: 0; right: 0; top: 40%; height: 1px; background: #38BDF8"></div>
+      <div style="position: absolute; top: 0; bottom: 0; left: 52%; width: 1px; background: #F87171"></div>
+      <span style="position: absolute; top: 8px; left: 10px; font: 600 12px 'JetBrains Mono', monospace; color: #4ADE80">CORONAL</span>
+    </div>
+
+    <div style="position: relative; overflow: hidden; background: #000; border: 2px solid #1A1F27">
+      <div style="position: absolute; left: 50%; top: 50%; width: 42%; height: 80%; transform: translate(-50%, -50%); border-radius: 44% 44% 36% 36%; border: 3px solid #E9DCC4; box-shadow: inset 0 0 0 10px #3B2E22"></div>
+      <div style="position: absolute; left: 49%; top: 14%; width: 2%; height: 72%; border-radius: 4px; background: #F1E7D3"></div>
+      <span style="position: absolute; top: 8px; left: 10px; font: 600 12px 'JetBrains Mono', monospace; color: #E6E9EF">3D · VRT</span>
+      <div style="position: absolute; bottom: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap">
+        <label for="preset3d" style="font-size: 12px; color: #9AA3B2; align-self: center">Preset</label>
+        <select id="preset3d" style="height: 32px; border-radius: 6px; border: 1px solid #2B3340; background: #0B0E13; color: #E6E9EF; padding: 0 8px">
+          <option>CT-Bone</option><option>CT-Lung</option><option>CT-Cardiac</option><option>CT-MIP</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

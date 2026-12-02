@@ -1,0 +1,12 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  openDialog: (kind) => ipcRenderer.invoke('open-dialog', kind),
+  scanPaths: (paths) => ipcRenderer.invoke('scan-paths', paths),
+  readFile: (p) => ipcRenderer.invoke('read-file', p),
+  savePng: (dataUrl, name) => ipcRenderer.invoke('save-png', dataUrl, name),
+  pathForFile: (f) => webUtils.getPathForFile(f),
+  onMenu: (cb) => ipcRenderer.on('menu', (_e, cmd) => cb(cmd)),
+  onScanProgress: (cb) => ipcRenderer.on('scan-progress', (_e, p) => cb(p)),
+  onStudiesLoaded: (cb) => ipcRenderer.on('studies-loaded', (_e, s) => cb(s)),
+});
