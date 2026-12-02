@@ -291,3 +291,5 @@ table.tags td.val { font-family: 'JetBrains Mono', monospace; word-break: break-
 .srv { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px; border-radius: 6px; background: var(--card); cursor: pointer; border: 1px solid transparent; }
 .srv.on { border-color: var(--accent); }
 .srv small { display: block; color: var(--muted); font-size: 11px; word-break: break-all; }
+.pacs-group { display: flex; flex-direction: column; gap: 8px; }
+.pacs-row { display: flex; gap: 8px; }

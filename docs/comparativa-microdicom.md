@@ -39,14 +39,14 @@ Estado del Visor DICOM a fecha 2 de diciembre de 2026.
 | Etiquetas | Visor de etiquetas | Sí: búsqueda, secuencias, privadas, cambios entre cortes |
 | Etiquetas | Editor de etiquetas y favoritas | No |
 | Red | DICOMweb: QIDO-RS, WADO-RS, STOW-RS | Sí |
-| Red | DIMSE: C-ECHO, C-FIND, C-MOVE, C-GET, C-STORE | No |
-| Red | Configuración de nodos DICOM | Solo servidores DICOMweb |
+| Red | DIMSE: C-ECHO, C-FIND, C-MOVE, C-GET, C-STORE | Sí (escritorio) |
+| Red | Configuración de nodos DICOM | Sí: servidores DICOMweb y DICOM en la misma lista |
 | Opciones | Vista de inicio y preferencias | Solo el tema |
 | Idiomas | 44 idiomas, también de derecha a izquierda | Solo español |
 
 ## Propuesta de orden
 
-1. **DIMSE (C-ECHO, C-FIND, C-MOVE/C-GET, C-STORE)**: la mayoría de los PACS de hospital todavía no tienen DICOMweb.
+1. ~~DIMSE~~: hecho.
 2. **Base de datos local**: que los estudios abiertos o descargados sigan ahí al reabrir la app.
 3. **Anonimizador y exportación** a JPEG/TIFF, vídeo MP4 y DICOMDIR o CD con visor.
 4. **PET**: SUVbw, ventana en SUV y fusión PET/TC.

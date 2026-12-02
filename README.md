@@ -14,6 +14,7 @@ Visor DICOM de escritorio para Windows y macOS, hecho con Electron, Vite y Corne
 - MPR (axial, sagital, coronal) con cruz de referencia, MIP/MinIP con grosor de slab, y volumen 3D con presets.
 - Ventana de etiquetas DICOM: búsqueda, categorías, secuencias anidadas, privadas, cambios entre imágenes, exportar TXT/JSON.
 - Exportar captura PNG con anotaciones y textos.
+- PACS clásico DICOM (solo escritorio): verificar (C-ECHO), buscar (C-FIND), descargar con C-MOVE (con servidor de recepción local) o C-GET, y enviar con C-STORE. Para C-MOVE hay que dar de alta este equipo en el PACS con su AE Title (por defecto `VISORDICOM`), su IP y el puerto de recepción (por defecto 11112).
 - Cliente DICOMweb (Ctrl+P o botón PACS): varios servidores, autenticación básica o token (credenciales cifradas con el almacén del sistema), búsqueda QIDO-RS por paciente, ID, accession, descripción, modalidad y fechas, descarga WADO-RS serie a serie con progreso y caché local, y envío del estudio abierto con STOW-RS.
 - Tema claro, oscuro o del sistema.
 

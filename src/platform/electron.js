@@ -12,6 +12,7 @@ export function createElectronPlatform() {
   return {
     kind: 'electron',
     canOpenFolders: true,
+    capabilities: { dimse: true },
     on(event, cb) { handlers[event].push(cb); },
     openFiles: (kind) => api.openDialog(kind),
     scanPaths: (paths) => api.scanPaths(paths),

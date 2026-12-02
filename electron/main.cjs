@@ -265,4 +265,5 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('will-quit', () => { try { fsSync.rmSync(TMP, { recursive: true, force: true }); } catch { /* */ } });
+app.on('will-quit', () => {
+  try { dw.closeDimse(); } catch { /* */ } try { fsSync.rmSync(TMP, { recursive: true, force: true }); } catch { /* */ } });

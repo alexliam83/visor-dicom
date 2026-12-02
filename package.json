@@ -17,6 +17,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "dcmjs-dimse": "^0.4.0",
     "dicom-parser": "^1.8.21",
     "yauzl": "^3.4.0"
   },

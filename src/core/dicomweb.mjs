@@ -96,7 +96,9 @@ async function pool(items, n, fn) {
   await Promise.all(workers);
 }
 
-export function createDicomwebClient({ fetch, storage, cache, readFile, onServersChanged }) {
+// dimse (opcional): implementación de DICOM clásico { test, search, retrieve, store, cancel }
+// para servidores con type === 'dimse'. Solo existe en escritorio (necesita sockets TCP).
+export function createDicomwebClient({ fetch, storage, cache, readFile, onServersChanged, dimse }) {
   const cancelled = new Set();
   const publicServer = (s) => ({ ...s, password: '', token: '', hasPassword: !!s.password, hasToken: !!s.token });
 
@@ -108,6 +110,11 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
     return s;
   }
   const root = (s, kind) => s[kind + 'Url'] || s.url;
+  const isDimse = (s) => s.type === 'dimse';
+  const needDimse = () => {
+    if (!dimse) throw new Error('Los servidores DICOM clásicos (DIMSE) solo funcionan en la app de escritorio; aquí usa DICOMweb');
+    return dimse;
+  };
 
   async function request(s, kind, rel, { method = 'GET', headers = {}, body, accept } = {}) {
     const url = root(s, kind) + rel;
@@ -186,6 +193,14 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
         qidoUrl: trimUrl(input.qidoUrl),
         wadoUrl: trimUrl(input.wadoUrl),
         stowUrl: trimUrl(input.stowUrl),
+        type: input.type === 'dimse' ? 'dimse' : 'dicomweb',
+        // DIMSE: AE Title remoto, host y puerto; AE Title local; método y puerto de recepción
+        aet: (input.aet || '').trim(),
+        host: (input.host || '').trim(),
+        port: Number(input.port) || 104,
+        callingAet: (input.callingAet || '').trim() || 'VISORDICOM',
+        method: input.method === 'C-GET' ? 'C-GET' : 'C-MOVE',
+        localPort: Number(input.localPort) || 11112,
         auth: input.auth || 'none',
         user: input.user || '',
         password: input.password ? await storage.encrypt(input.password) : (input.auth === 'basic' ? prev.password || '' : ''),
@@ -201,6 +216,7 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
 
     async test(id) {
       const s = await getServer(id);
+      if (isDimse(s)) return needDimse().test(s);
       const t0 = Date.now();
       const r = await json(s, '/studies?limit=1');
       return { ok: true, ms: Date.now() - t0, sample: r.length };
@@ -208,6 +224,7 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
 
     async search(id, q) {
       const s = await getServer(id);
+      if (isDimse(s)) return needDimse().search(s, q);
       const p = new URLSearchParams();
       const wild = (x) => (x && !/[*?]/.test(x) ? `*${x}*` : x);
       if (q.patientName) p.set('PatientName', wild(q.patientName.trim()));
@@ -229,6 +246,7 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
     // onSeries(refs) para que el visor la muestre sin esperar al resto.
     async retrieve(id, studyUID, { jobId, onProgress, onSeries }) {
       const s = await getServer(id);
+      if (isDimse(s)) return needDimse().retrieve(s, studyUID, { jobId, onProgress, onSeries });
       const series = await listSeries(s, studyUID);
       if (!series.length) throw new Error('El estudio no tiene series');
       const lists = [];
@@ -266,6 +284,7 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
 
     async store(id, refs, onProgress) {
       const s = await getServer(id);
+      if (isDimse(s)) return needDimse().store(s, refs, onProgress);
       let sent = 0;
       let failed = 0;
       const errors = [];
@@ -299,6 +318,6 @@ export function createDicomwebClient({ fetch, storage, cache, readFile, onServer
       return { sent, failed, total: refs.length, errors };
     },
 
-    cancel(jobId) { cancelled.add(jobId); },
+    cancel(jobId) { cancelled.add(jobId); dimse?.cancel(jobId); },
   };
 }

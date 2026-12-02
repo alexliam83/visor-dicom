@@ -6,6 +6,7 @@ const { app, net, safeStorage, session } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const { pathToFileURL } = require('url');
+const { createDimse, closeAll } = require('./dimse.cjs');
 
 const CONFIG = () => path.join(app.getPath('userData'), 'dicomweb.json');
 const CACHE = () => path.join(app.getPath('userData'), 'cache', 'dicomweb');
@@ -62,6 +63,7 @@ async function getClient() {
     cache,
     readFile: (p) => fs.readFile(p),
     onServersChanged: applyInsecure,
+    dimse: createDimse({ cacheDir: path.join(app.getPath('userData'), 'cache', 'dimse') }),
   });
   return client;
 }
@@ -72,4 +74,4 @@ function initDicomweb() {
   storage.load().then(applyInsecure);
 }
 
-module.exports = { initDicomweb, getClient };
+module.exports = { initDicomweb, getClient, closeDimse: closeAll };

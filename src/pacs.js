@@ -58,7 +58,7 @@ export function createPacsWindow({ toast, getCurrentStudyFiles }) {
       d.tabIndex = 0;
       d.innerHTML = '<div><b></b><small></small></div>';
       d.querySelector('b').textContent = s.name;
-      d.querySelector('small').textContent = s.url;
+      d.querySelector('small').textContent = s.type === 'dimse' ? `DICOM · ${s.aet}@${s.host}:${s.port}` : s.url;
       d.onclick = () => editServer(s);
       host.appendChild(d);
     });
@@ -76,6 +76,14 @@ export function createPacsWindow({ toast, getCurrentStudyFiles }) {
     f.elements.password.placeholder = s?.hasPassword ? '(guardada; escribe para cambiarla)' : '';
     f.elements.token.placeholder = s?.hasToken ? '(guardado; escribe para cambiarlo)' : '';
     f.elements.insecure.checked = !!s?.insecure;
+    f.elements.type.value = s?.type || 'dicomweb';
+    f.elements.aet.value = s?.aet || '';
+    f.elements.host.value = s?.host || '';
+    f.elements.port.value = s?.type === 'dimse' ? s.port : '';
+    f.elements.callingAet.value = s?.type === 'dimse' ? s.callingAet : '';
+    f.elements.method.value = s?.method || 'C-MOVE';
+    f.elements.localPort.value = s?.type === 'dimse' ? s.localPort : '';
+    syncType();
     $('pacsDelete').hidden = !s;
     syncAuth();
     renderServerList();
@@ -87,15 +95,33 @@ export function createPacsWindow({ toast, getCurrentStudyFiles }) {
     $('pacsForm').querySelectorAll('[data-auth]').forEach((el) => { el.hidden = el.dataset.auth !== a; });
   }
 
+  // DICOM clásico necesita sockets TCP: solo en escritorio.
+  const canDimse = !!platform.capabilities?.dimse;
+  if (!canDimse) {
+    const opt = $('pacsForm').elements.type.querySelector('option[value="dimse"]');
+    opt.disabled = true;
+    opt.textContent += ' — solo en escritorio';
+  }
+  function syncType() {
+    const f = $('pacsForm').elements;
+    $('pacsForm').querySelectorAll('[data-type]').forEach((el) => { el.hidden = el.dataset.type !== f.type.value; });
+    $('pacsForm').querySelectorAll('[data-method]').forEach((el) => { el.hidden = el.dataset.method !== f.method.value; });
+  }
+  $('pacsForm').elements.type.addEventListener('change', syncType);
+  $('pacsForm').elements.method.addEventListener('change', syncType);
   $('pacsForm').elements.auth.addEventListener('change', syncAuth);
   $('pacsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target.elements;
+    const type = f.type.value;
+    if (type === 'dicomweb' && !f.url.value.trim()) return toast('Falta la URL base DICOMweb');
+    if (type === 'dimse' && (!f.aet.value.trim() || !f.host.value.trim())) return toast('Faltan el AE Title y el host del PACS');
     try {
       const s = await call(dw.save({
-        id: state.editing?.id, name: f.name.value, url: f.url.value, qidoUrl: f.qidoUrl.value, wadoUrl: f.wadoUrl.value,
+        id: state.editing?.id, name: f.name.value, type, url: f.url.value, qidoUrl: f.qidoUrl.value, wadoUrl: f.wadoUrl.value,
         stowUrl: f.stowUrl.value, auth: f.auth.value, user: f.user.value, password: f.password.value, token: f.token.value,
-        insecure: f.insecure.checked,
+        insecure: f.insecure.checked, aet: f.aet.value, host: f.host.value, port: f.port.value, callingAet: f.callingAet.value,
+        method: f.method.value, localPort: f.localPort.value,
       }));
       await loadServers(s.id);
       editServer(state.servers.find((x) => x.id === s.id));

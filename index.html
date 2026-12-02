@@ -18,7 +18,7 @@
     <div class="group" role="group" aria-label="Disposición" id="layouts"></div>
     <div class="spacer"></div>
     <div class="group" role="group" aria-label="Tema" id="themes"></div>
-    <button class="btn" id="btnPacs" title="PACS / DICOMweb (Ctrl+P)">PACS</button>
+    <button class="btn" id="btnPacs" title="PACS: DICOMweb o DICOM clásico (Ctrl+P)">PACS</button>
     <button class="btn" id="btnOpen" title="Abrir archivos (Ctrl+O). Mayús+clic: abrir carpeta">Abrir…</button>
     <button class="ibtn drawer-btn" id="btnRight" aria-label="Panel de imagen" title="Ventana/nivel, mediciones e información"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14"></path></svg></button>
     <button class="btn primary" id="btnExport" title="Exportar captura del visor activo (Ctrl+S)">Exportar</button>
@@ -122,7 +122,7 @@
 <dialog class="dialog" id="pacsDialog" aria-labelledby="pacsTitle">
   <header class="dhead">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9H7z"></path></svg>
-    <div><h1 id="pacsTitle">PACS · DICOMweb</h1><small id="pacsSub">Busca y descarga estudios de un servidor DICOMweb</small></div>
+    <div><h1 id="pacsTitle">PACS</h1><small id="pacsSub">Busca, descarga y envía estudios (DICOMweb o DICOM clásico)</small></div>
     <label class="muted" for="pacsServer" style="margin-left: 16px">Servidor</label>
     <select id="pacsServer" class="input" style="width: 240px; height: 32px"></select>
     <button class="btn" id="pacsTest">Probar conexión</button>
@@ -140,19 +140,40 @@
       <form class="section pacs-form" id="pacsForm" hidden>
         <h2 id="pacsFormTitle">Servidor</h2>
         <label>Nombre<input class="input" name="name" required placeholder="PACS del hospital"></label>
-        <label>URL base DICOMweb<input class="input" name="url" required placeholder="https://pacs.ejemplo.com/dicom-web"></label>
-        <details><summary class="muted">URLs separadas (opcional)</summary>
-          <label>QIDO-RS<input class="input" name="qidoUrl" placeholder="igual que la base"></label>
-          <label>WADO-RS<input class="input" name="wadoUrl" placeholder="igual que la base"></label>
-          <label>STOW-RS<input class="input" name="stowUrl" placeholder="igual que la base"></label>
-        </details>
-        <label>Autenticación
-          <select class="input" name="auth"><option value="none">Ninguna</option><option value="basic">Usuario y contraseña</option><option value="bearer">Token (Bearer)</option></select>
+        <label>Tipo
+          <select class="input" name="type">
+            <option value="dicomweb">DICOMweb (QIDO / WADO / STOW)</option>
+            <option value="dimse">DICOM clásico (C-FIND / C-MOVE / C-STORE)</option>
+          </select>
         </label>
-        <label data-auth="basic">Usuario<input class="input" name="user" autocomplete="off"></label>
-        <label data-auth="basic">Contraseña<input class="input" name="password" type="password" autocomplete="new-password"></label>
-        <label data-auth="bearer">Token<input class="input" name="token" type="password" autocomplete="off"></label>
-        <label class="check"><input type="checkbox" name="insecure"> Aceptar certificados no válidos (autofirmados)</label>
+        <div data-type="dicomweb" class="pacs-group">
+          <label>URL base DICOMweb<input class="input" name="url" placeholder="https://pacs.ejemplo.com/dicom-web"></label>
+          <details><summary class="muted">URLs separadas (opcional)</summary>
+            <label>QIDO-RS<input class="input" name="qidoUrl" placeholder="igual que la base"></label>
+            <label>WADO-RS<input class="input" name="wadoUrl" placeholder="igual que la base"></label>
+            <label>STOW-RS<input class="input" name="stowUrl" placeholder="igual que la base"></label>
+          </details>
+          <label>Autenticación
+            <select class="input" name="auth"><option value="none">Ninguna</option><option value="basic">Usuario y contraseña</option><option value="bearer">Token (Bearer)</option></select>
+          </label>
+          <label data-auth="basic">Usuario<input class="input" name="user" autocomplete="off"></label>
+          <label data-auth="basic">Contraseña<input class="input" name="password" type="password" autocomplete="new-password"></label>
+          <label data-auth="bearer">Token<input class="input" name="token" type="password" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" name="insecure"> Aceptar certificados no válidos (autofirmados)</label>
+        </div>
+        <div data-type="dimse" class="pacs-group">
+          <label>AE Title del PACS<input class="input" name="aet" placeholder="PACS" autocomplete="off" spellcheck="false"></label>
+          <div class="pacs-row">
+            <label style="flex: 1">Host o IP<input class="input" name="host" placeholder="192.168.1.10" autocomplete="off" spellcheck="false"></label>
+            <label style="width: 90px">Puerto<input class="input" name="port" type="number" min="1" max="65535" placeholder="104"></label>
+          </div>
+          <label>AE Title de este equipo<input class="input" name="callingAet" placeholder="VISORDICOM" autocomplete="off" spellcheck="false"></label>
+          <label>Descarga
+            <select class="input" name="method"><option value="C-MOVE">C-MOVE (el PACS envía a este equipo)</option><option value="C-GET">C-GET (por la misma conexión)</option></select>
+          </label>
+          <label data-method="C-MOVE">Puerto de recepción en este equipo<input class="input" name="localPort" type="number" min="1" max="65535" placeholder="11112"></label>
+          <p class="muted" data-method="C-MOVE" style="margin: 0; line-height: 1.5">Para C-MOVE, el PACS debe tener dado de alta este equipo con su AE Title, su IP y este puerto.</p>
+        </div>
         <div style="display: flex; gap: 8px; justify-content: flex-end">
           <button class="btn" type="button" id="pacsDelete">Eliminar</button>
           <button class="btn primary" type="submit">Guardar</button>

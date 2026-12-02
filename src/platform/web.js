@@ -131,6 +131,7 @@ export function createWebPlatform() {
   return {
     kind: native ? 'ios' : 'web',
     canOpenFolders: 'webkitdirectory' in document.createElement('input'),
+    capabilities: { dimse: false },
     on(event, cb) { handlers[event].push(cb); },
 
     openFiles(kind) {
