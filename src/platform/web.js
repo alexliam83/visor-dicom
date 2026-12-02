@@ -152,16 +152,23 @@ export function createWebPlatform() {
     },
 
     scanDrop(dt) {
+      // Todo se lee en el acto: el navegador vacía dataTransfer al acabar el evento.
+      const files = [...(dt.files || [])];
       const items = [...(dt.items || [])];
       const entries = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
-      if (entries.length) {
+      if (entries.length && entries.some((en) => en.isDirectory)) {
         return (async () => {
           const out = [];
-          for (const en of entries) await walkEntry(en, 'soltado', out);
+          try {
+            for (const en of entries) await walkEntry(en, 'soltado', out);
+          } catch (err) {
+            // Safari puede fallar al recorrer entradas; si no hay carpetas, sirven los archivos.
+            if (!files.length) throw err;
+            return scanEntries(fromFiles(files));
+          }
           return scanEntries(out);
         })();
       }
-      const files = [...(dt.files || [])];
       return files.length ? scanEntries(fromFiles(files)) : null;
     },
 

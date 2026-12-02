@@ -25,7 +25,9 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages pydicom numpy || python3 -m pip install --quiet pydicom numpy
           python3 scripts/gen_test_data.py "$RUNNER_TEMP/testdata"
-          cd "$RUNNER_TEMP/testdata" && zip -q ../ct.zip CT00*.dcm && zip -q ../dx.zip DX0001.dcm
+          # Dos estudios más (UIDs nuevos) para los ZIP: si fueran los mismos se descartarían como duplicados
+          python3 scripts/gen_test_data.py "$RUNNER_TEMP/zipA" && python3 scripts/gen_test_data.py "$RUNNER_TEMP/zipB"
+          (cd "$RUNNER_TEMP/zipA" && zip -q ../ct.zip CT00*.dcm) && (cd "$RUNNER_TEMP/zipB" && zip -q ../dx.zip DX0001.dcm)
       - run: npm run build
       - run: npm i --no-save playwright@1.63.0 && npx playwright install webkit
       - name: Prueba con WebKit
