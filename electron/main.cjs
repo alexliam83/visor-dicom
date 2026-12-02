@@ -139,24 +139,34 @@ async function parseHeader(file) {
   const fh = await fs.open(file, 'r');
   try {
     const { size } = await fh.stat();
-    if (size < 132) return null;
+    if (size < 16) return null;
     // Leemos sólo la cabecera (hasta 512 KB) para ir rápido; si no basta, el archivo entero.
     const len = Math.min(size, 512 * 1024);
     const buf = Buffer.alloc(len);
     await fh.read(buf, 0, len, 0);
     const bytes = new Uint8Array(buf.buffer, buf.byteOffset, len);
+    const hasDicm = bytes[128] === 0x44 && bytes[129] === 0x49 && bytes[130] === 0x43 && bytes[131] === 0x4d;
+    // Sin preámbulo "DICM": DICOM crudo / ACR-NEMA en implícita little endian
+    const opts = hasDicm ? { untilTag: 'x7fe00010' } : { untilTag: 'x7fe00010', TransferSyntaxUID: '1.2.840.10008.1.2' };
+    if (!hasDicm) {
+      const g = bytes[0] | (bytes[1] << 8);
+      if (g === 0 || g > 0x7fe0 || g % 2) return null;
+    }
     let ds;
     try {
-      ds = dicomParser.parseDicom(bytes, { untilTag: 'x7fe00010' });
+      ds = dicomParser.parseDicom(bytes, opts);
     } catch (e) {
       if (len === size) return null;
       const full = new Uint8Array(await fs.readFile(file));
-      ds = dicomParser.parseDicom(full, { untilTag: 'x7fe00010' });
+      ds = dicomParser.parseDicom(full, opts);
     }
-    const sop = str(ds, 'x00080018');
-    const study = str(ds, 'x0020000d');
-    const series = str(ds, 'x0020000e');
-    if (!sop || !study || !series) return null; // p.ej. DICOMDIR
+    if (ds.elements.x00041200 || ds.elements.x00041220) return null; // DICOMDIR
+    if (!ds.elements.x00280010 && !ds.elements.x00080018) return null; // sin imagen ni SOP
+    // Archivos sin UIDs (exportaciones viejas, pruebas): se generan a partir de la ruta.
+    const h = (t) => '2.25.' + BigInt('0x' + crypto.createHash('sha1').update(t).digest('hex').slice(0, 30)).toString();
+    const sop = str(ds, 'x00080018') || h('sop:' + file);
+    const study = str(ds, 'x0020000d') || h('study:' + path.dirname(file));
+    const series = str(ds, 'x0020000e') || h('series:' + path.dirname(file) + ':' + str(ds, 'x00200011') + ':' + str(ds, 'x00080060'));
     return {
       path: file,
       sopInstanceUID: sop,

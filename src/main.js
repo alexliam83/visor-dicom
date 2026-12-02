@@ -6,7 +6,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import './style.css';
 
 import {
-  Enums, cache, volumeLoader, metaData, eventTarget, setVolumesForViewports, utilities as csUtils, CONSTANTS,
+  Enums, cache, volumeLoader, imageLoader, metaData, eventTarget, setVolumesForViewports, utilities as csUtils, CONSTANTS,
 } from '@cornerstonejs/core';
 import { wadouri } from '@cornerstonejs/dicom-image-loader';
 import {
@@ -15,6 +15,7 @@ import {
 } from './cs.js';
 import { icon } from './icons.js';
 import { createTagsWindow } from './tags.js';
+import { registerFixes, ensurePart10 } from './fixes.js';
 
 const api = window.api;
 const $ = (id) => document.getElementById(id);
@@ -314,7 +315,7 @@ function renderSeries() {
 async function fileImageId(path) {
   let id = S.pathToId.get(path);
   if (id) return id;
-  const buf = await api.readFile(path);
+  const buf = ensurePart10(await api.readFile(path));
   const file = new File([buf], path.split(/[\\/]/).pop());
   id = wadouri.fileManager.add(file);
   S.pathToId.set(path, id);
@@ -539,7 +540,8 @@ function updateInfo() {
   const ds = dsFor(imageId);
   const plane = metaData.get('imagePlaneModule', imageId) || {};
   const s = (t) => ds?.string(t) || '';
-  const sp = plane.rowPixelSpacing ? `${num(plane.rowPixelSpacing, 3)} mm` : '—';
+  const imager = s('x00181164').split('\\')[0];
+  const sp = plane.rowPixelSpacing ? `${num(plane.rowPixelSpacing, 3)} mm` : imager ? `${num(imager, 3)} mm (detector)` : '—';
   const ts = s('x00020010');
   const rows = [
     ['Modalidad', s('x00080060')], ['Matriz', `${plane.columns || ''}×${plane.rows || ''}`], ['Píxel', sp],
@@ -775,6 +777,9 @@ async function enterMpr(focus3d) {
   $('cineBar').hidden = true;
   $('mprBar').hidden = false;
   $('mprTitle').textContent = `MPR · S${se.number} ${se.desc || ''}`;
+  $('mprTitle').title = $('mprTitle').textContent;
+  $('info').innerHTML = '<div class="kv"><span>Serie</span><span></span></div>';
+  $('info').querySelector('span:last-child').textContent = `${se.modality} · ${ids.length} cortes`;
   const grid = $('mprGrid');
   grid.hidden = false;
   grid.style.gridTemplateColumns = focus3d ? '1fr' : 'repeat(2, minmax(0, 1fr))';
@@ -825,7 +830,7 @@ async function enterMpr(focus3d) {
     activateCrosshairs(true);
     const v3 = renderingEngine.getViewport('mpr3d');
     await v3.setVolumes([{ volumeId }]);
-    const preset = $('preset3d').value || (se.modality === 'MR' ? 'MR-Default' : 'CT-Bone');
+    const preset = { MR: 'MR-Default', PT: 'CT-MIP', NM: 'CT-MIP' }[se.modality] || 'CT-Bone';
     $('preset3d').value = preset;
     v3.setProperties({ preset });
     vr.addViewport('mpr3d', RENDERING_ENGINE_ID);
@@ -932,7 +937,7 @@ const tagsWin = createTagsWindow({
     const n = vp.getImageIds().length;
     vp.setImageIdIndex(Math.max(0, Math.min(n - 1, vp.getCurrentImageIdIndex() + d)));
   },
-  readFile: (p) => api.readFile(p),
+  readFile: (p) => api.readFile(p).then(ensurePart10),
   saveText: (text, name) => api.saveText(text, name).then((p) => p && toast('Guardado')),
   toast,
 });
@@ -1032,6 +1037,7 @@ function setupDrop() {
 async function main() {
   applyTheme(getThemeMode());
   await initCornerstone({ askText });
+  registerFixes();
   buildToolbar();
   buildMprBar();
   applyTheme(getThemeMode());
@@ -1075,7 +1081,17 @@ async function main() {
   api.onScanStatus((t) => toast(t, 20000));
 
   // Gancho para pruebas automáticas.
-  window.__visor = { S, handleScan, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
+  window.__visor = {
+    async testLoad(path) {
+      const id = await fileImageId(path);
+      const ds = dsFor(id) || (await wadouri.dataSetCacheManager.load(wadouri.parseImageId(id).url, wadouri.loadFileRequest, id));
+      const frames = parseInt(ds.string('x00280008') || '1', 10) || 1;
+      const out = { frames, ts: ds.string('x00020010'), pi: ds.string('x00280004') };
+      const img = await imageLoader.loadAndCacheImage(frames > 1 ? `${id}?frame=${frames}` : id);
+      Object.assign(out, { rows: img.rows, cols: img.columns, color: img.color, min: img.minPixelValue, max: img.maxPixelValue });
+      return out;
+    },
+    S, handleScan, loadSeriesInto, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
 }
 
 main().catch((e) => {
