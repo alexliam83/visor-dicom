@@ -9,7 +9,8 @@
     "start": "vite build && electron .",
     "dist:win": "vite build && electron-builder --win",
     "dist:mac": "vite build && electron-builder --mac",
-    "dist:linux": "vite build && electron-builder --linux"
+    "dist:linux": "vite build && electron-builder --linux",
+    "preview": "vite preview"
   },
   "keywords": [],
   "author": "",
@@ -30,6 +31,7 @@
     "dcmjs": "^1.1.0",
     "electron": "^45.6.0",
     "electron-builder": "^26.18.0",
+    "fflate": "^0.8.3",
     "vite": "^8.4.1",
     "wait-on": "^9.5.1"
   },
@@ -41,6 +43,7 @@
     "files": [
       "dist/**",
       "electron/**",
+      "src/core/**",
       "package.json"
     ],
     "directories": {

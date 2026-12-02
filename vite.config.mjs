@@ -11,4 +11,9 @@ export default defineConfig({
   worker: { format: 'es' },
   build: { outDir: 'dist', target: 'esnext', chunkSizeWarningLimit: 8000 },
   server: { port: 5173, strictPort: true },
+  // Solo para pruebas de la versión web: VISOR_ORTHANC=http://localhost:8042
+  // expone ese servidor en /orthanc para evitar CORS en el navegador.
+  preview: process.env.VISOR_ORTHANC
+    ? { port: 4173, proxy: { '/orthanc': { target: process.env.VISOR_ORTHANC, changeOrigin: true, rewrite: (p) => p.replace(/^\/orthanc/, '') } } }
+    : { port: 4173 },
 });

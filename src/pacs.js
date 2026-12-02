@@ -1,6 +1,8 @@
 // Ventana PACS / DICOMweb: servidores, búsqueda QIDO-RS, descarga WADO-RS y envío STOW-RS.
 const $ = (id) => document.getElementById(id);
-const dw = window.dicomweb;
+import { platform } from './platform/index.js';
+
+const dw = platform.dicomweb;
 
 const fmtDate = (d) => (d && d.length === 8 ? `${d.slice(6, 8)}/${d.slice(4, 6)}/${d.slice(0, 4)}` : d || '');
 const isoDay = (offset) => {

@@ -21,7 +21,6 @@ const fsSync = require('fs');
 const os = require('os');
 const crypto = require('crypto');
 const { pipeline } = require('stream/promises');
-const dicomParser = require('dicom-parser');
 const yauzl = require('yauzl');
 const dw = require('./dicomweb.cjs');
 
@@ -135,66 +134,28 @@ async function walk(p, out, depth = 0) {
   }
 }
 
-const str = (ds, tag) => { try { return (ds.string(tag) || '').trim(); } catch { return ''; } };
+// Lector de cabeceras común (src/core/dicomHeader.mjs)
+let headerMod;
+const header = async () => headerMod || (headerMod = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'core', 'dicomHeader.mjs')).href));
 
 async function parseHeader(file) {
-  const fh = await fs.open(file, 'r');
+  const { parseHeader: parse, HEADER_BYTES } = await header();
+  let fh;
   try {
+    fh = await fs.open(file, 'r');
     const { size } = await fh.stat();
-    if (size < 16) return null;
-    // Leemos sólo la cabecera (hasta 512 KB) para ir rápido; si no basta, el archivo entero.
-    const len = Math.min(size, 512 * 1024);
+    const len = Math.min(size, HEADER_BYTES);
     const buf = Buffer.alloc(len);
     await fh.read(buf, 0, len, 0);
-    const bytes = new Uint8Array(buf.buffer, buf.byteOffset, len);
-    const hasDicm = bytes[128] === 0x44 && bytes[129] === 0x49 && bytes[130] === 0x43 && bytes[131] === 0x4d;
-    // Sin preámbulo "DICM": DICOM crudo / ACR-NEMA en implícita little endian
-    const opts = hasDicm ? { untilTag: 'x7fe00010' } : { untilTag: 'x7fe00010', TransferSyntaxUID: '1.2.840.10008.1.2' };
-    if (!hasDicm) {
-      const g = bytes[0] | (bytes[1] << 8);
-      if (g === 0 || g > 0x7fe0 || g % 2) return null;
-    }
-    let ds;
-    try {
-      ds = dicomParser.parseDicom(bytes, opts);
-    } catch (e) {
-      if (len === size) return null;
-      const full = new Uint8Array(await fs.readFile(file));
-      ds = dicomParser.parseDicom(full, opts);
-    }
-    if (ds.elements.x00041200 || ds.elements.x00041220) return null; // DICOMDIR
-    if (!ds.elements.x00280010 && !ds.elements.x00080018) return null; // sin imagen ni SOP
-    // Archivos sin UIDs (exportaciones viejas, pruebas): se generan a partir de la ruta.
-    const h = (t) => '2.25.' + BigInt('0x' + crypto.createHash('sha1').update(t).digest('hex').slice(0, 30)).toString();
-    const sop = str(ds, 'x00080018') || h('sop:' + file);
-    const study = str(ds, 'x0020000d') || h('study:' + path.dirname(file));
-    const series = str(ds, 'x0020000e') || h('series:' + path.dirname(file) + ':' + str(ds, 'x00200011') + ':' + str(ds, 'x00080060'));
-    return {
-      path: file,
-      sopInstanceUID: sop,
-      studyInstanceUID: study,
-      seriesInstanceUID: series,
-      sopClassUID: str(ds, 'x00080016'),
-      patientName: str(ds, 'x00100010').replace(/\^/g, ' '),
-      patientId: str(ds, 'x00100020'),
-      patientBirthDate: str(ds, 'x00100030'),
-      patientSex: str(ds, 'x00100040'),
-      studyDate: str(ds, 'x00080020'),
-      studyTime: str(ds, 'x00080030'),
-      studyDescription: str(ds, 'x00081030'),
-      accessionNumber: str(ds, 'x00080050'),
-      institution: str(ds, 'x00080080'),
-      modality: str(ds, 'x00080060'),
-      seriesNumber: parseInt(str(ds, 'x00200011')) || 0,
-      seriesDescription: str(ds, 'x0008103e'),
-      instanceNumber: parseInt(str(ds, 'x00200013')) || 0,
-      numberOfFrames: parseInt(str(ds, 'x00280008')) || 1,
-      sliceLocation: parseFloat(str(ds, 'x00201041')),
-    };
+    return await parse(new Uint8Array(buf.buffer, buf.byteOffset, len), file, {
+      size,
+      dirKey: path.dirname(file),
+      readAll: async () => new Uint8Array(await fs.readFile(file)),
+    });
   } catch {
     return null;
   } finally {
-    await fh.close();
+    await fh?.close();
   }
 }
 
@@ -268,18 +229,19 @@ ipcMain.handle('show-in-folder', (_e, p) => shell.showItemInFolder(p));
 const ipcSafe = (fn) => async (...a) => {
   try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message || String(e) }; }
 };
-ipcMain.handle('dw-servers', ipcSafe(() => dw.loadServers()));
-ipcMain.handle('dw-save', ipcSafe((_e, srv) => dw.upsertServer(srv)));
-ipcMain.handle('dw-delete', ipcSafe((_e, id) => dw.deleteServer(id)));
-ipcMain.handle('dw-test', ipcSafe((_e, id) => dw.testServer(id)));
-ipcMain.handle('dw-search', ipcSafe((_e, id, q) => dw.searchStudies(id, q)));
-ipcMain.handle('dw-cancel', (_e, jobId) => dw.cancel(jobId));
-ipcMain.handle('dw-retrieve', ipcSafe((_e, id, studyUID, jobId) => dw.retrieveStudy(id, studyUID, {
+const dwCall = (fn) => ipcSafe(async (...a) => fn(await dw.getClient(), ...a));
+ipcMain.handle('dw-servers', dwCall((c) => c.servers()));
+ipcMain.handle('dw-save', dwCall((c, _e, srv) => c.save(srv)));
+ipcMain.handle('dw-delete', dwCall((c, _e, id) => c.remove(id)));
+ipcMain.handle('dw-test', dwCall((c, _e, id) => c.test(id)));
+ipcMain.handle('dw-search', dwCall((c, _e, id, q) => c.search(id, q)));
+ipcMain.handle('dw-cancel', async (_e, jobId) => (await dw.getClient()).cancel(jobId));
+ipcMain.handle('dw-retrieve', dwCall((c, _e, id, studyUID, jobId) => c.retrieve(id, studyUID, {
   jobId,
   onProgress: (p) => win?.webContents.send('dw-progress', { jobId, studyUID, ...p }),
   onSeries: async (paths) => win?.webContents.send('studies-loaded', await scan(paths)),
 })));
-ipcMain.handle('dw-store', ipcSafe((_e, id, paths, jobId) => dw.storeFiles(id, paths, (p) => win?.webContents.send('dw-progress', { jobId, ...p }))));
+ipcMain.handle('dw-store', dwCall((c, _e, id, paths, jobId) => c.store(id, paths, (p) => win?.webContents.send('dw-progress', { jobId, ...p }))));
 
 ipcMain.handle('set-theme', (_e, mode) => { nativeTheme.themeSource = mode; });
 

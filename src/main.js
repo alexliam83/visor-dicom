@@ -17,8 +17,8 @@ import { icon } from './icons.js';
 import { createTagsWindow } from './tags.js';
 import { registerFixes, ensurePart10 } from './fixes.js';
 import { createPacsWindow } from './pacs.js';
+import { platform } from './platform/index.js';
 
-const api = window.api;
 const $ = (id) => document.getElementById(id);
 const { ToolGroupManager, synchronizers, SynchronizerManager, annotation } = cst;
 
@@ -95,7 +95,7 @@ function getThemeMode() {
 }
 function applyTheme(mode) {
   try { localStorage.setItem('theme', mode); } catch { /* sin almacenamiento */ }
-  window.platform?.setTheme(mode);
+  platform.setTheme(mode);
   const dark = mode === 'dark' || (mode === 'system' && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelectorAll('#themes .ibtn').forEach((b) => {
@@ -228,7 +228,7 @@ function fillEmptyViewports() {
 }
 
 async function openDialog(kind) {
-  const list = await api.openDialog(kind);
+  const list = await platform.openFiles(kind);
   handleScan(list);
 }
 function handleScan(list) {
@@ -316,7 +316,7 @@ function renderSeries() {
 async function fileImageId(path) {
   let id = S.pathToId.get(path);
   if (id) return id;
-  const buf = ensurePart10(await api.readFile(path));
+  const buf = ensurePart10(await platform.readFile(path));
   const file = new File([buf], path.split(/[\\/]/).pop());
   id = wadouri.fileManager.add(file);
   S.pathToId.set(path, id);
@@ -749,7 +749,7 @@ async function snapshot() {
   });
   const st = v ? findSeries(v.seriesUID)[0] : null;
   const name = `${(st?.patientName || 'captura').replace(/[^\w-]+/g, '_')}_${Date.now()}.png`;
-  const saved = await api.savePng(out.toDataURL('image/png'), name);
+  const saved = await platform.savePng(out.toDataURL('image/png'), name);
   if (saved) toast('Captura guardada');
 }
 
@@ -938,8 +938,8 @@ const tagsWin = createTagsWindow({
     const n = vp.getImageIds().length;
     vp.setImageIdIndex(Math.max(0, Math.min(n - 1, vp.getCurrentImageIdIndex() + d)));
   },
-  readFile: (p) => api.readFile(p).then(ensurePart10),
-  saveText: (text, name) => api.saveText(text, name).then((p) => p && toast('Guardado')),
+  readFile: (p) => platform.readFile(p).then(ensurePart10),
+  saveText: (text, name) => platform.saveText(text, name).then((ok) => ok && toast('Guardado')),
   toast,
 });
 
@@ -1013,32 +1013,12 @@ function setupDrop() {
     if (!external(e)) return;
     e.preventDefault();
     hide();
-    const dt = e.dataTransfer;
-    const files = [...(dt.files || [])];
-    // 1) Ruta real del archivo (lo normal en Windows, macOS y X11)
-    const paths = files.map((f) => api.pathForFile(f)).filter(Boolean);
-    // 2) Lista de URIs file:// (gestores de archivos de Linux)
-    if (!paths.length) {
-      const uris = (dt.getData('text/uri-list') || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith('file://'));
-      uris.forEach((u) => { try { paths.push(decodeURIComponent(new URL(u).pathname)); } catch { /* */ } });
-    }
-    if (!paths.length) {
-      const txt = (dt.getData('text/plain') || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      txt.forEach((l) => {
-        if (l.startsWith('file://')) { try { paths.push(decodeURIComponent(new URL(l).pathname)); } catch { /* */ } }
-        else if (l.startsWith('/') || /^[a-zA-Z]:\\/.test(l)) paths.push(l);
-      });
-    }
+    // La plataforma lee dataTransfer en el acto (antes de cualquier await).
+    const pending = platform.scanDrop(e.dataTransfer);
     try {
-      if (paths.length) {
+      if (pending) {
         toast('Leyendo archivos…', 20000);
-        return handleScan(await api.scanPaths(paths));
-      }
-      // 3) Sin ruta: se envía el contenido (no sirve para carpetas)
-      if (files.length) {
-        toast('Leyendo archivos…', 20000);
-        const items = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
-        return handleScan(await api.importBuffers(items));
+        return handleScan(await pending);
       }
       toast('No se ha podido leer lo que has soltado');
     } catch (err) {
@@ -1085,7 +1065,7 @@ async function main() {
   window.addEventListener('pointerdown', () => { mouseDown = true; }, true);
   window.addEventListener('pointerup', () => { mouseDown = false; setTimeout(updateMeasurements, 30); }, true);
 
-  api.onMenu((cmd) => {
+  platform.on('menu', (cmd) => {
     if (cmd === 'open-files') openDialog('files');
     if (cmd === 'open-folder') openDialog('folder');
     if (cmd === 'snapshot') snapshot();
@@ -1093,9 +1073,9 @@ async function main() {
     if (cmd === 'pacs') pacsWin.open();
     if (cmd === 'shortcuts') toast('W ventana · P mover · Z zoom · S cortes · L longitud · A ángulo · E elipse · R rectángulo · I invertir · Espacio cine · 1–8 presets', 8000);
   });
-  api.onScanProgress(({ done, total }) => { $('progress').style.width = `${(done / total) * 100}%`; if (done === total) setTimeout(() => { $('progress').style.width = '0'; }, 400); });
-  api.onStudiesLoaded(handleScan);
-  api.onScanStatus((t) => toast(t, 20000));
+  platform.on('scan-progress', ({ done, total }) => { $('progress').style.width = `${(done / total) * 100}%`; if (done === total) setTimeout(() => { $('progress').style.width = '0'; }, 400); });
+  platform.on('studies-loaded', handleScan);
+  platform.on('scan-status', (t) => toast(t, 20000));
 
   // Gancho para pruebas automáticas.
   window.__visor = {
@@ -1108,7 +1088,7 @@ async function main() {
       Object.assign(out, { rows: img.rows, cols: img.columns, color: img.color, min: img.minPixelValue, max: img.maxPixelValue });
       return out;
     },
-    pacsWin, S, handleScan, loadSeriesInto, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
+    platform, pacsWin, S, handleScan, loadSeriesInto, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
 }
 
 main().catch((e) => {
