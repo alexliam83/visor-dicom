@@ -4,7 +4,7 @@ Visor DICOM de escritorio para Windows y macOS, hecho con Electron, Vite y Corne
 
 ## Qué hace (versión 0.1)
 
-- Abre archivos sueltos, carpetas o CD/DVD (Ctrl+O / Ctrl+Mayús+O) o arrastrándolos a la ventana.
+- Abre archivos sueltos, carpetas, CD/DVD o ZIP (también ZIP dentro de ZIP) con Ctrl+O / Ctrl+Mayús+O o arrastrándolos a la ventana.
 - Lista de estudios con buscador y miniaturas de series; arrastra una serie a cualquier visor.
 - Disposiciones 1×1, 1×2, 2×2, 2×3 y 3×3; doble clic para maximizar un visor.
 - Ventana/nivel, desplazar, zoom, recorrer cortes (rueda), lupa.
@@ -43,3 +43,11 @@ W ventana/nivel · P desplazar · Z zoom · S cortes · M lupa · L longitud · 
 La carpeta `design/` guarda la propuesta de interfaz.
 
 Aviso: software en desarrollo, no certificado como producto sanitario; no usar para diagnóstico.
+
+## Requisitos en Linux
+
+Electron necesita estas librerías del sistema (Ubuntu 24.04 o posterior):
+
+```bash
+sudo apt install libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libgtk-3-0t64 libgbm1 libasound2t64 libxss1 libxtst6
+```

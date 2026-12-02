@@ -10,7 +10,16 @@ protocol.registerSchemesAsPrivileged([
 ]);
 const DIST = path.join(__dirname, '..', 'dist');
 const fs = require('fs/promises');
+const fsSync = require('fs');
+const os = require('os');
+const crypto = require('crypto');
+const { pipeline } = require('stream/promises');
 const dicomParser = require('dicom-parser');
+const yauzl = require('yauzl');
+
+// Carpeta temporal de esta sesión: ZIP descomprimidos y archivos arrastrados
+// sin ruta. Se borra al cerrar la app.
+const TMP = path.join(os.tmpdir(), `visor-dicom-${process.pid}`);
 
 const isDev = !app.isPackaged && process.env.VITE_DEV_SERVER_URL;
 let win;
@@ -27,6 +36,7 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
   if (isDev) win.loadURL(process.env.VITE_DEV_SERVER_URL);
   else win.loadURL('app://visor/index.html');
   buildMenu();
@@ -61,14 +71,59 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// ---------- ZIP ----------
+const status = (text) => win?.webContents.send('scan-status', text);
+
+async function isZip(p) {
+  if (/\.zip$/i.test(p)) return true;
+  // También ZIP sin extensión (p. ej. descargas renombradas): firma PK\x03\x04
+  try {
+    const fh = await fs.open(p, 'r');
+    const b = Buffer.alloc(4);
+    await fh.read(b, 0, 4, 0);
+    await fh.close();
+    return b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+  } catch { return false; }
+}
+
+async function extractZip(file) {
+  const dest = path.join(TMP, 'zip-' + crypto.randomBytes(6).toString('hex'));
+  await fs.mkdir(dest, { recursive: true });
+  status(`Descomprimiendo ${path.basename(file)}…`);
+  const zip = await yauzl.openPromise(file);
+  let n = 0;
+  try {
+    for await (const entry of zip.eachEntry()) {
+      const name = entry.fileName;
+      if (name.endsWith('/') || name.startsWith('__MACOSX/') || path.basename(name).startsWith('._')) continue;
+      const out = path.resolve(dest, name);
+      if (!out.startsWith(dest + path.sep)) continue; // evita rutas fuera de la carpeta (zip slip)
+      await fs.mkdir(path.dirname(out), { recursive: true });
+      await pipeline(await zip.openReadStreamPromise(entry), fsSync.createWriteStream(out));
+      if (++n % 50 === 0) status(`Descomprimiendo ${path.basename(file)}… ${n} archivos`);
+    }
+  } finally {
+    zip.close();
+  }
+  return dest;
+}
+
 // ---------- Escaneo de archivos DICOM ----------
-async function walk(p, out) {
+async function walk(p, out, depth = 0) {
   let st;
   try { st = await fs.stat(p); } catch { return; }
   if (st.isDirectory()) {
     const entries = await fs.readdir(p);
-    for (const e of entries) await walk(path.join(p, e), out);
-  } else if (st.isFile()) out.push(p);
+    for (const e of entries) await walk(path.join(p, e), out, depth);
+  } else if (st.isFile()) {
+    if (depth < 4 && await isZip(p)) {
+      try {
+        await walk(await extractZip(p), out, depth + 1);
+      } catch (e) {
+        status(`No se pudo abrir ${path.basename(p)}: ${e.message}`);
+      }
+    } else out.push(p);
+  }
 }
 
 const str = (ds, tag) => { try { return (ds.string(tag) || '').trim(); } catch { return ''; } };
@@ -141,11 +196,32 @@ async function scan(paths) {
 
 ipcMain.handle('open-dialog', async (_e, kind) => {
   const props = kind === 'folder' ? ['openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'];
-  const r = await dialog.showOpenDialog(win, { properties: props, title: 'Abrir estudios DICOM' });
+  const r = await dialog.showOpenDialog(win, {
+    properties: props,
+    title: 'Abrir estudios DICOM',
+    filters: kind === 'folder' ? undefined : [
+      { name: 'DICOM y ZIP', extensions: ['dcm', 'dicom', 'dic', 'ima', 'zip', '*'] },
+      { name: 'Todos los archivos', extensions: ['*'] },
+    ],
+  });
   if (r.canceled) return [];
   return scan(r.filePaths);
 });
 ipcMain.handle('scan-paths', (_e, paths) => scan(paths));
+// Archivos arrastrados de los que el sistema no da ruta (p. ej. algunos
+// gestores en Wayland): llegan sus bytes, se guardan en temporal y se escanean.
+ipcMain.handle('import-buffers', async (_e, items) => {
+  const dir = path.join(TMP, 'drop-' + crypto.randomBytes(6).toString('hex'));
+  await fs.mkdir(dir, { recursive: true });
+  const paths = [];
+  for (const [i, it] of items.entries()) {
+    const safe = path.basename(it.name || `archivo${i}`).replace(/[^\w.\-]+/g, '_') || `archivo${i}`;
+    const p = path.join(dir, `${i}_${safe}`);
+    await fs.writeFile(p, Buffer.from(it.data));
+    paths.push(p);
+  }
+  return scan(paths);
+});
 ipcMain.handle('read-file', async (_e, p) => {
   const b = await fs.readFile(p);
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
@@ -190,3 +266,4 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('will-quit', () => { try { fsSync.rmSync(TMP, { recursive: true, force: true }); } catch { /* */ } });

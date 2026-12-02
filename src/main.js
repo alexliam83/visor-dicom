@@ -206,8 +206,23 @@ function addInstances(list) {
   $('status').textContent = `${S.studies.size} estudio${S.studies.size === 1 ? '' : 's'} · local`;
   renderStudies();
   if (added && !S.currentStudy) selectStudy(list[0].studyInstanceUID, true);
-  else if (added) renderSeries();
+  else if (added) {
+    // Lo nuevo de otro estudio pasa a ser el estudio seleccionado.
+    const newStudy = list[list.length - 1].studyInstanceUID;
+    if (newStudy !== S.currentStudy) selectStudy(newStudy, false);
+    else renderSeries();
+    fillEmptyViewports();
+  }
   return added;
+}
+
+// Coloca en los visores vacíos las series del estudio actual que aún no se ven.
+function fillEmptyViewports() {
+  const st = S.studies.get(S.currentStudy);
+  if (!st || S.mpr) return;
+  const shown = new Set(S.viewports.map((v) => v.seriesUID));
+  const rest = sortedSeries(st).filter((s) => !shown.has(s.uid));
+  S.viewports.forEach((v, i) => { if (!v.seriesUID && rest.length) loadSeriesInto(i, rest.shift().uid); });
 }
 
 async function openDialog(kind) {
@@ -952,18 +967,56 @@ function onKey(e) {
 }
 
 function setupDrop() {
+  // Arrastres internos (miniatura → visor) llevan 'text/x-series'; todo lo
+  // demás que llegue de fuera se trata como archivos. No se exige el tipo
+  // 'Files' porque en Linux/Wayland a veces solo llega 'text/uri-list'.
+  const external = (e) => {
+    const t = [...(e.dataTransfer?.types || [])];
+    return !t.includes('text/x-series') && (t.includes('Files') || t.includes('text/uri-list') || t.length === 0);
+  };
   let depth = 0;
-  const isFiles = (e) => e.dataTransfer?.types?.includes('Files');
-  window.addEventListener('dragenter', (e) => { if (isFiles(e)) { depth++; $('dropOverlay').hidden = false; } });
-  window.addEventListener('dragleave', (e) => { if (isFiles(e) && --depth <= 0) { depth = 0; $('dropOverlay').hidden = true; } });
-  window.addEventListener('dragover', (e) => { if (isFiles(e)) e.preventDefault(); });
-  window.addEventListener('drop', async (e) => {
-    if (!isFiles(e)) return;
+  const hide = () => { depth = 0; $('dropOverlay').hidden = true; };
+  window.addEventListener('dragenter', (e) => {
+    if (!external(e)) return;
     e.preventDefault();
-    depth = 0;
-    $('dropOverlay').hidden = true;
-    const paths = [...e.dataTransfer.files].map((f) => api.pathForFile(f)).filter(Boolean);
-    if (paths.length) handleScan(await api.scanPaths(paths));
+    depth++;
+    $('dropOverlay').hidden = false;
+  });
+  window.addEventListener('dragleave', (e) => { if (external(e) && --depth <= 0) hide(); });
+  window.addEventListener('dragover', (e) => {
+    if (!external(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('drop', async (e) => {
+    if (!external(e)) return;
+    e.preventDefault();
+    hide();
+    const dt = e.dataTransfer;
+    const files = [...(dt.files || [])];
+    // 1) Ruta real del archivo (lo normal en Windows, macOS y X11)
+    const paths = files.map((f) => api.pathForFile(f)).filter(Boolean);
+    // 2) Lista de URIs file:// (gestores de archivos de Linux)
+    if (!paths.length) {
+      const uris = (dt.getData('text/uri-list') || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith('file://'));
+      uris.forEach((u) => { try { paths.push(decodeURIComponent(new URL(u).pathname)); } catch { /* */ } });
+    }
+    try {
+      if (paths.length) {
+        toast('Leyendo archivos…', 20000);
+        return handleScan(await api.scanPaths(paths));
+      }
+      // 3) Sin ruta: se envía el contenido (no sirve para carpetas)
+      if (files.length) {
+        toast('Leyendo archivos…', 20000);
+        const items = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
+        return handleScan(await api.importBuffers(items));
+      }
+      toast('No se ha podido leer lo que has soltado');
+    } catch (err) {
+      console.error(err);
+      toast('No se ha podido abrir: ' + (err?.message || err), 5000);
+    }
   });
 }
 
@@ -1011,6 +1064,7 @@ async function main() {
   });
   api.onScanProgress(({ done, total }) => { $('progress').style.width = `${(done / total) * 100}%`; if (done === total) setTimeout(() => { $('progress').style.width = '0'; }, 400); });
   api.onStudiesLoaded(handleScan);
+  api.onScanStatus((t) => toast(t, 20000));
 
   // Gancho para pruebas automáticas.
   window.__visor = { S, handleScan, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
