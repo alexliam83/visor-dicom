@@ -44,6 +44,7 @@ jobs:
 
   # App nativa de iOS compilada para el simulador, abierta en un iPad simulado.
   simulador:
+    needs: webkit   # en serie: GitHub tiene pocos Mac libres y cancela si no hay
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
