@@ -2,12 +2,14 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: http: https: ws://localhost:5173">
   <title>Visor DICOM</title>
 </head>
 <body>
 <div id="app">
   <header class="topbar">
+    <button class="ibtn drawer-btn" id="btnLeft" aria-label="Estudios y series" title="Estudios y series"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg></button>
     <div class="brand">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v18M3 12h18"></path></svg>
       <div><b>Visor DICOM</b><small id="status">Local · sin PACS conectado</small></div>
@@ -18,6 +20,7 @@
     <div class="group" role="group" aria-label="Tema" id="themes"></div>
     <button class="btn" id="btnPacs" title="PACS / DICOMweb (Ctrl+P)">PACS</button>
     <button class="btn" id="btnOpen" title="Abrir archivos (Ctrl+O). Mayús+clic: abrir carpeta">Abrir…</button>
+    <button class="ibtn drawer-btn" id="btnRight" aria-label="Panel de imagen" title="Ventana/nivel, mediciones e información"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14"></path></svg></button>
     <button class="btn primary" id="btnExport" title="Exportar captura del visor activo (Ctrl+S)">Exportar</button>
   </header>
 
@@ -206,6 +209,7 @@
   </form>
 </dialog>
 
+<div class="scrim" id="scrim" hidden></div>
 <div class="overlay-drop" id="dropOverlay" hidden>Suelta aquí archivos, carpetas o ZIP con estudios DICOM</div>
 <div class="toast" id="toast" hidden></div>
 <div class="progress" id="progress" style="width: 0"></div>

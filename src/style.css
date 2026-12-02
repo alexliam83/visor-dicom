@@ -27,13 +27,22 @@ button, input, select { font: inherit; color: inherit; }
 .mono { font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace; }
 [hidden] { display: none !important; }
 
-#app { height: 100vh; display: flex; flex-direction: column; }
+#app {
+  height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  /* márgenes seguros (muesca y barra de inicio del iPhone/iPad) */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html, body { overscroll-behavior: none; }
+.vp, .vp .el { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* ---------- Barra superior ---------- */
 .topbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 6px 10px;
   background: var(--panel); border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
+.topbar::-webkit-scrollbar { display: none; }
+.topbar > * { flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: 10px; padding-right: 6px; }
 .brand b { display: block; font-size: 14px; font-weight: 600; }
 .brand small { display: block; font-size: 11px; color: var(--muted); }
@@ -219,8 +228,43 @@ table.tags td.val { font-family: 'JetBrains Mono', monospace; word-break: break-
 .progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); z-index: 70; transition: width .2s; }
 
 @media (max-width: 1500px) { .brand small { display: none; } }
-@media (max-width: 1100px) { .right { display: none; } }
-@media (max-width: 760px) { .left { display: none; } }
+
+/* ---------- Pantallas táctiles y estrechas (iPad, iPhone) ---------- */
+.drawer-btn { display: none; }
+.scrim { position: fixed; inset: 0; z-index: 29; background: rgba(0, 0, 0, .35); }
+@media (pointer: coarse) {
+  .ibtn { width: 40px; height: 40px; }
+  .tbtn { height: 40px; min-width: 44px; }
+  .btn { height: 40px; }
+  .chip { height: 36px; }
+  .preset { padding: 10px 8px; }
+}
+@media (max-width: 1100px) {
+  #btnRight { display: inline-flex; }
+  .right {
+    position: fixed; z-index: 30; right: 0; top: 0; bottom: 0; width: min(300px, 85vw);
+    padding-top: env(safe-area-inset-top); transform: translateX(105%); transition: transform .2s;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, .3);
+  }
+  body.show-right .right { transform: none; }
+}
+@media (max-width: 1100px) and (min-width: 761px) { .brand div { display: none; } }
+@media (max-width: 900px) {
+  #btnLeft { display: inline-flex; }
+  .left {
+    position: fixed; z-index: 30; left: 0; top: 0; bottom: 0; width: min(300px, 85vw);
+    padding-top: env(safe-area-inset-top); transform: translateX(-105%); transition: transform .2s;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, .3);
+  }
+  body.show-left .left { transform: none; }
+}
+@media (max-width: 760px) {
+  .brand { display: none; }
+  .cinebar { gap: 6px; padding: 6px 8px; }
+  .cinebar label[for='fps'], #fps { display: none; }
+  .vp .ov { font-size: 10px; }
+  .vp .ov.tr { display: none; }
+}
 
 /* ---------- PACS / DICOMweb ---------- */
 #pacsDialog { width: min(1320px, 96vw); height: min(820px, 92vh); }

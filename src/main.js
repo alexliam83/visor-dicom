@@ -51,6 +51,13 @@ const TOOL_GROUPS = [
 ];
 const ACTIONS = new Set(['inv', 'rot', 'flip', 'flipv', 'reset', 'erase', 'mpr', '3d', 'sync', 'tags']);
 
+// ---------------------------------------------------------------- Pantallas táctiles
+const COARSE = window.matchMedia('(pointer: coarse)').matches;
+function setDrawer(side, on) {
+  document.body.classList.toggle('show-' + side, on);
+  $('scrim').hidden = !document.body.classList.contains('show-left') && !document.body.classList.contains('show-right');
+}
+
 // ---------------------------------------------------------------- Utilidades
 let toastTimer;
 function toast(msg, ms = 2600) {
@@ -266,6 +273,7 @@ function renderStudies() {
 }
 
 function selectStudy(uid, autoload) {
+  if (!autoload && S.currentStudy !== uid) setDrawer('right', false);
   S.currentStudy = uid;
   renderStudies();
   renderSeries();
@@ -294,7 +302,11 @@ function renderSeries() {
     b.querySelector('.cnt').textContent = se.frames;
     b.querySelector('.name').textContent = `S${se.number} · ${se.desc || 'Sin descripción'}`;
     b.ondblclick = () => loadSeriesInto(S.active, se.uid);
-    b.onclick = () => { if (!S.viewports[S.active]?.seriesUID) loadSeriesInto(S.active, se.uid); };
+    // Con el dedo no se puede arrastrar: un toque carga la serie en el visor activo.
+    b.onclick = () => {
+      if (COARSE || !S.viewports[S.active]?.seriesUID) loadSeriesInto(S.active, se.uid);
+      if (COARSE || window.innerWidth <= 900) setDrawer('left', false);
+    };
     b.ondragstart = (e) => { e.dataTransfer.setData('text/x-series', se.uid); e.dataTransfer.effectAllowed = 'copy'; };
     host.appendChild(b);
     queue.push([se, b.querySelector('canvas')]);
@@ -385,7 +397,19 @@ function buildGrid(prevOverride) {
     renderingEngine.enableElement({ viewportId: v.id, type: Enums.ViewportType.STACK, element: el, defaultOptions: { background: [0, 0, 0] } });
     g.addViewport(v.id, RENDERING_ENGINE_ID);
     root.addEventListener('pointerdown', () => setActive(i), true);
-    root.addEventListener('dblclick', (e) => { if (e.target.closest('.el')) toggleMaximize(i); });
+    // Doble toque (iOS no genera dblclick de forma fiable). Algunos navegadores
+    // sí lo generan además: se ignora si acaba de gestionarse el doble toque.
+    let lastTap = 0;
+    let touchToggledAt = -1e9;
+    root.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch' || !e.isPrimary) return;
+      const now = e.timeStamp;
+      if (now - lastTap < 300) { lastTap = 0; touchToggledAt = now; toggleMaximize(i); } else lastTap = now;
+    });
+    root.addEventListener('dblclick', (e) => {
+      if (e.timeStamp - touchToggledAt < 600) return;
+      if (e.target.closest('.el')) toggleMaximize(i);
+    });
     root.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-series')) { e.preventDefault(); root.classList.add('dragover'); } });
     root.addEventListener('dragleave', () => root.classList.remove('dragover'));
     root.addEventListener('drop', (e) => {
@@ -1036,7 +1060,14 @@ async function main() {
   buildToolbar();
   buildMprBar();
   applyTheme(getThemeMode());
+  // Disposición inicial según el tamaño de pantalla (iPhone 1×1, iPad vertical 1×2)
+  if (window.innerWidth <= 760) S.layout = [1, 1];
+  else if (window.innerWidth <= 1100) S.layout = [1, 2];
   buildGrid();
+  refreshToolbar();
+  $('btnLeft').onclick = () => setDrawer('left', !document.body.classList.contains('show-left'));
+  $('btnRight').onclick = () => setDrawer('right', !document.body.classList.contains('show-right'));
+  $('scrim').onclick = () => { setDrawer('left', false); setDrawer('right', false); };
 
   $('btnOpen').onclick = (e) => openDialog(e.shiftKey ? 'folder' : 'files');
   $('btnExport').onclick = snapshot;

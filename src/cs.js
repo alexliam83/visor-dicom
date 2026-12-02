@@ -48,6 +48,15 @@ export const TOOL_LABELS = {
   [BidirectionalTool.toolName]: 'Bidireccional',
 };
 
+// Pellizcar con dos dedos hace zoom y, a la vez, desplaza la imagen.
+const ZOOM_CONFIG = { pinchToZoom: true, pan: true };
+// Enlaces por defecto: ratón + gestos (2 dedos zoom/mover, 3 dedos cortes)
+const DEFAULT_BINDINGS = {
+  pan: [{ mouseButton: MB.Auxiliary }],
+  zoom: [{ mouseButton: MB.Secondary }, { numTouchPoints: 2 }],
+  scroll: [{ mouseButton: MB.Wheel }, { numTouchPoints: 3 }],
+};
+
 export let renderingEngine;
 export let cpuOnly = false;
 
@@ -74,12 +83,13 @@ export async function initCornerstone({ askText }) {
   const g = ToolGroupManager.createToolGroup(STACK_GROUP);
   Object.values(PRIMARY_TOOLS).forEach((name) => {
     if (name === ArrowAnnotateTool.toolName) g.addTool(name, arrowConfig);
+    else if (name === ZoomTool.toolName) g.addTool(name, ZOOM_CONFIG);
     else g.addTool(name);
   });
   g.setToolActive(WindowLevelTool.toolName, { bindings: [{ mouseButton: MB.Primary }] });
-  g.setToolActive(PanTool.toolName, { bindings: [{ mouseButton: MB.Auxiliary }] });
-  g.setToolActive(ZoomTool.toolName, { bindings: [{ mouseButton: MB.Secondary }] });
-  g.setToolActive(StackScrollTool.toolName, { bindings: [{ mouseButton: MB.Wheel }] });
+  g.setToolActive(PanTool.toolName, { bindings: DEFAULT_BINDINGS.pan });
+  g.setToolActive(ZoomTool.toolName, { bindings: DEFAULT_BINDINGS.zoom });
+  g.setToolActive(StackScrollTool.toolName, { bindings: DEFAULT_BINDINGS.scroll });
   // Las herramientas de medida quedan "pasivas": se ven y se pueden editar.
   Object.values(PRIMARY_TOOLS).forEach((name) => {
     if (TOOL_LABELS[name]) g.setToolPassive(name);
@@ -97,15 +107,15 @@ export function setPrimaryTool(key) {
   if (current) {
     // La herramienta que deja el botón izquierdo vuelve a su estado por defecto.
     if (TOOL_LABELS[current]) g.setToolPassive(current);
-    else if (current === PanTool.toolName) g.setToolActive(current, { bindings: [{ mouseButton: MB.Auxiliary }] });
-    else if (current === ZoomTool.toolName) g.setToolActive(current, { bindings: [{ mouseButton: MB.Secondary }] });
-    else if (current === StackScrollTool.toolName) g.setToolActive(current, { bindings: [{ mouseButton: MB.Wheel }] });
+    else if (current === PanTool.toolName) g.setToolActive(current, { bindings: DEFAULT_BINDINGS.pan });
+    else if (current === ZoomTool.toolName) g.setToolActive(current, { bindings: DEFAULT_BINDINGS.zoom });
+    else if (current === StackScrollTool.toolName) g.setToolActive(current, { bindings: DEFAULT_BINDINGS.scroll });
     else g.setToolPassive(current);
   }
   const extra = [];
-  if (name === PanTool.toolName) extra.push({ mouseButton: MB.Auxiliary });
-  if (name === ZoomTool.toolName) extra.push({ mouseButton: MB.Secondary });
-  if (name === StackScrollTool.toolName) extra.push({ mouseButton: MB.Wheel });
+  if (name === PanTool.toolName) extra.push(...DEFAULT_BINDINGS.pan);
+  if (name === ZoomTool.toolName) extra.push(...DEFAULT_BINDINGS.zoom);
+  if (name === StackScrollTool.toolName) extra.push(...DEFAULT_BINDINGS.scroll);
   g.setToolActive(name, { bindings: [{ mouseButton: MB.Primary }, ...extra] });
 }
 
@@ -120,21 +130,21 @@ export function ensureMprGroups() {
     });
     m.addTool(WindowLevelTool.toolName);
     m.addTool(PanTool.toolName);
-    m.addTool(ZoomTool.toolName);
+    m.addTool(ZoomTool.toolName, ZOOM_CONFIG);
     m.addTool(StackScrollTool.toolName);
     m.setToolActive(PanTool.toolName, { bindings: [{ mouseButton: MB.Auxiliary }] });
-    m.setToolActive(ZoomTool.toolName, { bindings: [{ mouseButton: MB.Secondary }] });
-    m.setToolActive(StackScrollTool.toolName, { bindings: [{ mouseButton: MB.Wheel }] });
+    m.setToolActive(ZoomTool.toolName, { bindings: DEFAULT_BINDINGS.zoom });
+    m.setToolActive(StackScrollTool.toolName, { bindings: DEFAULT_BINDINGS.scroll });
     m.setToolActive(WindowLevelTool.toolName, { bindings: [{ mouseButton: MB.Primary, modifierKey: TE.KeyboardBindings.Shift }] });
   }
   if (!ToolGroupManager.getToolGroup(VR_GROUP)) {
     const v = ToolGroupManager.createToolGroup(VR_GROUP);
     v.addTool(TrackballRotateTool.toolName);
     v.addTool(PanTool.toolName);
-    v.addTool(ZoomTool.toolName);
+    v.addTool(ZoomTool.toolName, ZOOM_CONFIG);
     v.setToolActive(TrackballRotateTool.toolName, { bindings: [{ mouseButton: MB.Primary }] });
     v.setToolActive(PanTool.toolName, { bindings: [{ mouseButton: MB.Auxiliary }] });
-    v.setToolActive(ZoomTool.toolName, { bindings: [{ mouseButton: MB.Secondary }, { mouseButton: MB.Wheel }] });
+    v.setToolActive(ZoomTool.toolName, { bindings: [{ mouseButton: MB.Secondary }, { mouseButton: MB.Wheel }, { numTouchPoints: 2 }] });
   }
 }
 
