@@ -14,6 +14,7 @@ Visor DICOM de escritorio para Windows y macOS, hecho con Electron, Vite y Corne
 - MPR (axial, sagital, coronal) con cruz de referencia, MIP/MinIP con grosor de slab, y volumen 3D con presets.
 - Ventana de etiquetas DICOM: búsqueda, categorías, secuencias anidadas, privadas, cambios entre imágenes, exportar TXT/JSON.
 - Exportar captura PNG con anotaciones y textos.
+- Cliente DICOMweb (Ctrl+P o botón PACS): varios servidores, autenticación básica o token (credenciales cifradas con el almacén del sistema), búsqueda QIDO-RS por paciente, ID, accession, descripción, modalidad y fechas, descarga WADO-RS serie a serie con progreso y caché local, y envío del estudio abierto con STOW-RS.
 - Tema claro, oscuro o del sistema.
 
 ## Desarrollo
@@ -36,9 +37,14 @@ python3 scripts/gen_test_data.py testdata
 - macOS: `npm run dist:mac` (genera `.dmg`, sin firmar).
 - Cada push a `main` compila los instaladores de Windows y macOS en GitHub Actions; se descargan desde la pestaña *Actions* → ejecución → *Artifacts*.
 
+## Probar el cliente DICOMweb
+
+Cualquier servidor DICOMweb sirve (Orthanc, dcm4chee, Google Healthcare, Azure…). Para probar rápido, el PACS público de demostración de Orthanc:
+`https://orthanc.uclouvain.be/demo/dicom-web` (sin autenticación).
+
 ## Atajos
 
-W ventana/nivel · P desplazar · Z zoom · S cortes · M lupa · L longitud · A ángulo · E elipse · R rectángulo · F mano alzada · O sonda · T flecha · I invertir · H/V voltear · Inicio/Esc restablecer · Espacio cine · ↑/↓ corte · ←/→ visor activo · 1–8 presets · Ctrl+T etiquetas · Ctrl+S captura.
+W ventana/nivel · P desplazar · Z zoom · S cortes · M lupa · L longitud · A ángulo · E elipse · R rectángulo · F mano alzada · O sonda · T flecha · I invertir · H/V voltear · Inicio/Esc restablecer · Espacio cine · ↑/↓ corte · ←/→ visor activo · 1–8 presets · Ctrl+T etiquetas · Ctrl+P PACS · Ctrl+S captura.
 
 La carpeta `design/` guarda la propuesta de interfaz.
 

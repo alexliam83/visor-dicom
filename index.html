@@ -16,6 +16,7 @@
     <div class="group" role="group" aria-label="Disposición" id="layouts"></div>
     <div class="spacer"></div>
     <div class="group" role="group" aria-label="Tema" id="themes"></div>
+    <button class="btn" id="btnPacs" title="PACS / DICOMweb (Ctrl+P)">PACS</button>
     <button class="btn" id="btnOpen" title="Abrir archivos (Ctrl+O). Mayús+clic: abrir carpeta">Abrir…</button>
     <button class="btn primary" id="btnExport" title="Exportar captura del visor activo (Ctrl+S)">Exportar</button>
   </header>
@@ -112,6 +113,86 @@
     <button class="btn" id="tagsTxt">Exportar TXT</button>
     <button class="btn primary" id="tagsJson">Exportar JSON</button>
   </footer>
+</dialog>
+
+
+<dialog class="dialog" id="pacsDialog" aria-labelledby="pacsTitle">
+  <header class="dhead">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9H7z"></path></svg>
+    <div><h1 id="pacsTitle">PACS · DICOMweb</h1><small id="pacsSub">Busca y descarga estudios de un servidor DICOMweb</small></div>
+    <label class="muted" for="pacsServer" style="margin-left: 16px">Servidor</label>
+    <select id="pacsServer" class="input" style="width: 240px; height: 32px"></select>
+    <button class="btn" id="pacsTest">Probar conexión</button>
+    <button class="btn" id="pacsManage">Servidores…</button>
+    <div class="spacer"></div>
+    <button class="ibtn" id="pacsClose" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+  </header>
+  <div class="pacs-body">
+    <aside class="pacs-servers" id="pacsServers" hidden>
+      <div class="section" style="border-bottom: 0">
+        <h2>Servidores</h2>
+        <div id="pacsServerList" class="meas"></div>
+        <button class="btn" id="pacsNew">Añadir servidor</button>
+      </div>
+      <form class="section pacs-form" id="pacsForm" hidden>
+        <h2 id="pacsFormTitle">Servidor</h2>
+        <label>Nombre<input class="input" name="name" required placeholder="PACS del hospital"></label>
+        <label>URL base DICOMweb<input class="input" name="url" required placeholder="https://pacs.ejemplo.com/dicom-web"></label>
+        <details><summary class="muted">URLs separadas (opcional)</summary>
+          <label>QIDO-RS<input class="input" name="qidoUrl" placeholder="igual que la base"></label>
+          <label>WADO-RS<input class="input" name="wadoUrl" placeholder="igual que la base"></label>
+          <label>STOW-RS<input class="input" name="stowUrl" placeholder="igual que la base"></label>
+        </details>
+        <label>Autenticación
+          <select class="input" name="auth"><option value="none">Ninguna</option><option value="basic">Usuario y contraseña</option><option value="bearer">Token (Bearer)</option></select>
+        </label>
+        <label data-auth="basic">Usuario<input class="input" name="user" autocomplete="off"></label>
+        <label data-auth="basic">Contraseña<input class="input" name="password" type="password" autocomplete="new-password"></label>
+        <label data-auth="bearer">Token<input class="input" name="token" type="password" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" name="insecure"> Aceptar certificados no válidos (autofirmados)</label>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button class="btn" type="button" id="pacsDelete">Eliminar</button>
+          <button class="btn primary" type="submit">Guardar</button>
+        </div>
+      </form>
+    </aside>
+    <div class="pacs-main">
+      <form class="pacs-search" id="pacsSearch">
+        <label>Paciente<input class="input" name="patientName" placeholder="Apellido o nombre"></label>
+        <label>ID paciente<input class="input" name="patientId"></label>
+        <label>Accession<input class="input" name="accession"></label>
+        <label>Descripción<input class="input" name="description"></label>
+        <label>Modalidad
+          <select class="input" name="modality">
+            <option value="">Todas</option><option>CT</option><option>MR</option><option>CR</option><option>DX</option><option>US</option><option>MG</option><option>PT</option><option>NM</option><option>XA</option><option>RF</option><option>OT</option><option>SR</option>
+          </select>
+        </label>
+        <label>Desde<input class="input" name="dateFrom" type="date"></label>
+        <label>Hasta<input class="input" name="dateTo" type="date"></label>
+        <div class="pacs-quick" role="group" aria-label="Rango de fechas">
+          <button type="button" class="chip" data-range="0">Hoy</button>
+          <button type="button" class="chip" data-range="1">Ayer</button>
+          <button type="button" class="chip" data-range="7">7 días</button>
+          <button type="button" class="chip" data-range="30">30 días</button>
+          <button type="button" class="chip" data-range="all">Todas</button>
+        </div>
+        <button class="btn primary" type="submit">Buscar</button>
+      </form>
+      <div class="tbl-wrap">
+        <table class="tags pacs-table">
+          <thead><tr><th style="width: 34px"><input type="checkbox" id="pacsAll" aria-label="Seleccionar todos"></th><th>Paciente</th><th>ID</th><th>Fecha</th><th>Mod.</th><th>Descripción</th><th>Accession</th><th style="text-align: right">Series</th><th style="text-align: right">Imág.</th><th style="width: 170px">Estado</th></tr></thead>
+          <tbody id="pacsBody"></tbody>
+        </table>
+        <p class="muted" id="pacsEmpty" style="margin: 40px; text-align: center">Elige un servidor y pulsa Buscar. Doble clic en un estudio para abrirlo.</p>
+      </div>
+      <footer class="dfoot">
+        <span id="pacsCount"></span>
+        <div class="spacer"></div>
+        <button class="btn" id="pacsSend" title="Envía al servidor (STOW-RS) el estudio seleccionado en el visor">Enviar estudio actual</button>
+        <button class="btn primary" id="pacsGet">Descargar y abrir</button>
+      </footer>
+    </div>
+  </div>
 </dialog>
 
 <dialog class="dialog" id="promptDialog">

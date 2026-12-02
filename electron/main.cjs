@@ -23,6 +23,7 @@ const crypto = require('crypto');
 const { pipeline } = require('stream/promises');
 const dicomParser = require('dicom-parser');
 const yauzl = require('yauzl');
+const dw = require('./dicomweb.cjs');
 
 // Carpeta temporal de esta sesión: ZIP descomprimidos y archivos arrastrados
 // sin ruta. Se borra al cerrar la app.
@@ -58,6 +59,7 @@ function buildMenu() {
       submenu: [
         { label: 'Abrir archivos…', accelerator: 'CmdOrCtrl+O', click: send('open-files') },
         { label: 'Abrir carpeta / CD…', accelerator: 'CmdOrCtrl+Shift+O', click: send('open-folder') },
+        { label: 'PACS / DICOMweb…', accelerator: 'CmdOrCtrl+P', click: send('pacs') },
         { type: 'separator' },
         { label: 'Exportar captura…', accelerator: 'CmdOrCtrl+S', click: send('snapshot') },
         { type: 'separator' },
@@ -262,9 +264,27 @@ ipcMain.handle('save-text', async (_e, text, name) => {
 });
 ipcMain.handle('show-in-folder', (_e, p) => shell.showItemInFolder(p));
 
+// ---------- DICOMweb ----------
+const ipcSafe = (fn) => async (...a) => {
+  try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message || String(e) }; }
+};
+ipcMain.handle('dw-servers', ipcSafe(() => dw.loadServers()));
+ipcMain.handle('dw-save', ipcSafe((_e, srv) => dw.upsertServer(srv)));
+ipcMain.handle('dw-delete', ipcSafe((_e, id) => dw.deleteServer(id)));
+ipcMain.handle('dw-test', ipcSafe((_e, id) => dw.testServer(id)));
+ipcMain.handle('dw-search', ipcSafe((_e, id, q) => dw.searchStudies(id, q)));
+ipcMain.handle('dw-cancel', (_e, jobId) => dw.cancel(jobId));
+ipcMain.handle('dw-retrieve', ipcSafe((_e, id, studyUID, jobId) => dw.retrieveStudy(id, studyUID, {
+  jobId,
+  onProgress: (p) => win?.webContents.send('dw-progress', { jobId, studyUID, ...p }),
+  onSeries: async (paths) => win?.webContents.send('studies-loaded', await scan(paths)),
+})));
+ipcMain.handle('dw-store', ipcSafe((_e, id, paths, jobId) => dw.storeFiles(id, paths, (p) => win?.webContents.send('dw-progress', { jobId, ...p }))));
+
 ipcMain.handle('set-theme', (_e, mode) => { nativeTheme.themeSource = mode; });
 
 app.whenReady().then(async () => {
+  dw.initDicomweb();
   protocol.handle('app', (req) => {
     const { pathname } = new URL(req.url);
     const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));

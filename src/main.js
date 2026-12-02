@@ -16,6 +16,7 @@ import {
 import { icon } from './icons.js';
 import { createTagsWindow } from './tags.js';
 import { registerFixes, ensurePart10 } from './fixes.js';
+import { createPacsWindow } from './pacs.js';
 
 const api = window.api;
 const $ = (id) => document.getElementById(id);
@@ -942,6 +943,19 @@ const tagsWin = createTagsWindow({
   toast,
 });
 
+// ---------------------------------------------------------------- PACS
+const pacsWin = createPacsWindow({
+  toast,
+  getCurrentStudyFiles() {
+    const v = S.viewports[S.active];
+    const uid = v?.seriesUID ? findSeries(v.seriesUID)[0]?.uid : S.currentStudy;
+    const st = S.studies.get(uid);
+    if (!st) return null;
+    const files = [...st.series.values()].flatMap((se) => se.instances.map((i) => i.path));
+    return { label: `${st.patientName} · ${st.desc || fmtDate(st.date)}`, files };
+  },
+});
+
 // ---------------------------------------------------------------- Teclado y arrastre
 function onKey(e) {
   if (document.querySelector('dialog[open]')) return;
@@ -951,6 +965,7 @@ function onKey(e) {
     if (k === 'o') { e.preventDefault(); openDialog(e.shiftKey ? 'folder' : 'files'); }
     if (k === 's') { e.preventDefault(); snapshot(); }
     if (k === 't') { e.preventDefault(); tagsWin.open(); }
+    if (k === 'p') { e.preventDefault(); pacsWin.open(); }
     return;
   }
   const map = { w: 'wl', p: 'pan', z: 'zoom', s: 'scroll', m: 'mag', l: 'len', a: 'ang', e: 'ell', r: 'rect', f: 'free', o: 'probe', t: 'arrow', i: 'inv', h: 'flip', v: 'flipv' };
@@ -1046,6 +1061,7 @@ async function main() {
   $('btnOpen').onclick = (e) => openDialog(e.shiftKey ? 'folder' : 'files');
   $('btnExport').onclick = snapshot;
   $('btnTags2').onclick = () => tagsWin.open();
+  $('btnPacs').onclick = () => pacsWin.open();
   $('btnCine').onclick = toggleCine;
   $('search').oninput = renderStudies;
   $('slice').oninput = () => {
@@ -1074,6 +1090,7 @@ async function main() {
     if (cmd === 'open-folder') openDialog('folder');
     if (cmd === 'snapshot') snapshot();
     if (cmd === 'tags') tagsWin.open();
+    if (cmd === 'pacs') pacsWin.open();
     if (cmd === 'shortcuts') toast('W ventana · P mover · Z zoom · S cortes · L longitud · A ángulo · E elipse · R rectángulo · I invertir · Espacio cine · 1–8 presets', 8000);
   });
   api.onScanProgress(({ done, total }) => { $('progress').style.width = `${(done / total) * 100}%`; if (done === total) setTimeout(() => { $('progress').style.width = '0'; }, 400); });
@@ -1091,7 +1108,7 @@ async function main() {
       Object.assign(out, { rows: img.rows, cols: img.columns, color: img.color, min: img.minPixelValue, max: img.maxPixelValue });
       return out;
     },
-    S, handleScan, loadSeriesInto, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
+    pacsWin, S, handleScan, loadSeriesInto, onTool, doAction, setLayout, enterMpr, exitMpr, renderingEngine: () => renderingEngine, tagsWin };
 }
 
 main().catch((e) => {
