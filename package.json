@@ -1,28 +1,73 @@
 {
   "name": "visor-dicom",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "0.1.0",
+  "description": "Visor DICOM de escritorio",
+  "main": "electron/main.cjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win",
+    "dist:mac": "vite build && electron-builder --mac",
+    "dist:linux": "vite build && electron-builder --linux"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@cornerstonejs/core": "^3.33.5",
-    "@cornerstonejs/dicom-image-loader": "^3.33.5",
-    "@cornerstonejs/tools": "^3.33.5",
-    "dcmjs": "^1.1.0",
     "dicom-parser": "^1.8.21"
   },
   "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@originjs/vite-plugin-commonjs": "^1.0.3",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "electron": "^45.6.0",
     "electron-builder": "^26.18.0",
     "vite": "^8.4.1",
-    "wait-on": "^9.5.1"
+    "wait-on": "^9.5.1",
+    "@cornerstonejs/core": "^3.33.5",
+    "@cornerstonejs/tools": "^3.33.5",
+    "@cornerstonejs/dicom-image-loader": "^3.33.5",
+    "dcmjs": "^1.1.0"
+  },
+  "productName": "Visor DICOM",
+  "private": true,
+  "build": {
+    "appId": "com.visordicom.app",
+    "productName": "Visor DICOM",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.medical"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    },
+    "fileAssociations": [
+      {
+        "ext": "dcm",
+        "name": "DICOM",
+        "role": "Viewer"
+      }
+    ]
   }
 }

@@ -1,6 +1,14 @@
 // Proceso principal de Electron: ventanas, diálogos y acceso a disco.
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, protocol, net, nativeTheme } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('url');
+
+// En producción servimos la interfaz por app:// (no file://) para que los
+// web workers en módulo y el WebAssembly de los códecs funcionen.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
+const DIST = path.join(__dirname, '..', 'dist');
 const fs = require('fs/promises');
 const dicomParser = require('dicom-parser');
 
@@ -20,7 +28,7 @@ function createWindow() {
     },
   });
   if (isDev) win.loadURL(process.env.VITE_DEV_SERVER_URL);
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  else win.loadURL('app://visor/index.html');
   buildMenu();
 }
 
@@ -44,6 +52,8 @@ function buildMenu() {
       submenu: [
         { role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' },
         { role: 'togglefullscreen', label: 'Pantalla completa' },
+        { type: 'separator' },
+        { label: 'Etiquetas DICOM', accelerator: 'CmdOrCtrl+T', click: send('tags') },
       ],
     },
     { label: 'Ayuda', submenu: [{ label: 'Atajos de teclado', click: send('shortcuts') }] },
@@ -150,12 +160,30 @@ ipcMain.handle('save-png', async (_e, dataUrl, name) => {
   await fs.writeFile(r.filePath, Buffer.from(b64, 'base64'));
   return r.filePath;
 });
+ipcMain.handle('save-text', async (_e, text, name) => {
+  const ext = (name || '').split('.').pop();
+  const r = await dialog.showSaveDialog(win, { defaultPath: name, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (r.canceled || !r.filePath) return null;
+  await fs.writeFile(r.filePath, text, 'utf8');
+  return r.filePath;
+});
 ipcMain.handle('show-in-folder', (_e, p) => shell.showItemInFolder(p));
 
+ipcMain.handle('set-theme', (_e, mode) => { nativeTheme.themeSource = mode; });
+
 app.whenReady().then(async () => {
+  protocol.handle('app', (req) => {
+    const { pathname } = new URL(req.url);
+    const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
+    if (!file.startsWith(DIST)) return new Response('Prohibido', { status: 403 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
   createWindow();
   // Abrir rutas pasadas por línea de comandos (p.ej. "Abrir con…" o autorun de CD).
-  const args = process.argv.slice(app.isPackaged ? 1 : 2).filter((a) => !a.startsWith('-') && a !== '.');
+  const appPath = path.resolve(app.getAppPath());
+  const args = process.argv.slice(1)
+    .filter((a) => !a.startsWith('-') && path.resolve(a) !== appPath && path.resolve(a) !== path.resolve(process.execPath))
+    .filter((a) => require('fs').existsSync(a));
   if (args.length) win.webContents.once('did-finish-load', async () => {
     win.webContents.send('studies-loaded', await scan(args));
   });

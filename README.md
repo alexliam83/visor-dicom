@@ -1,5 +1,45 @@
 # Visor DICOM
 
-Visor DICOM de escritorio para Windows y macOS (Electron + Vite + Cornerstone3D).
+Visor DICOM de escritorio para Windows y macOS, hecho con Electron, Vite y Cornerstone3D.
 
-Estado: en desarrollo. La carpeta `design/` guarda la propuesta de interfaz (artboards del lienzo de diseño).
+## Qué hace (versión 0.1)
+
+- Abre archivos sueltos, carpetas o CD/DVD (Ctrl+O / Ctrl+Mayús+O) o arrastrándolos a la ventana.
+- Lista de estudios con buscador y miniaturas de series; arrastra una serie a cualquier visor.
+- Disposiciones 1×1, 1×2, 2×2, 2×3 y 3×3; doble clic para maximizar un visor.
+- Ventana/nivel, desplazar, zoom, recorrer cortes (rueda), lupa.
+- Medidas: longitud, ángulo, Cobb, ROI elíptica/rectangular/a mano alzada (media, DE, área, mín/máx), sonda, flecha con texto, bidireccional.
+- Invertir, rotar, voltear, restablecer; presets de ventana/nivel (teclas 1–8).
+- Cine con FPS ajustables y barra de corte; sincronización de posición y W/L entre series.
+- MPR (axial, sagital, coronal) con cruz de referencia, MIP/MinIP con grosor de slab, y volumen 3D con presets.
+- Ventana de etiquetas DICOM: búsqueda, categorías, secuencias anidadas, privadas, cambios entre imágenes, exportar TXT/JSON.
+- Exportar captura PNG con anotaciones y textos.
+- Tema claro, oscuro o del sistema.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev      # Vite + Electron con recarga en caliente
+npm start        # compila y abre la app
+```
+
+Datos de prueba sintéticos (necesita Python con `pydicom` y `numpy`):
+
+```bash
+python3 scripts/gen_test_data.py testdata
+```
+
+## Instaladores
+
+- Windows: `npm run dist:win` (genera instalador NSIS y versión portable en `release/`).
+- macOS: `npm run dist:mac` (genera `.dmg`, sin firmar).
+- Cada push a `main` compila los instaladores de Windows y macOS en GitHub Actions; se descargan desde la pestaña *Actions* → ejecución → *Artifacts*.
+
+## Atajos
+
+W ventana/nivel · P desplazar · Z zoom · S cortes · M lupa · L longitud · A ángulo · E elipse · R rectángulo · F mano alzada · O sonda · T flecha · I invertir · H/V voltear · Inicio/Esc restablecer · Espacio cine · ↑/↓ corte · ←/→ visor activo · 1–8 presets · Ctrl+T etiquetas · Ctrl+S captura.
+
+La carpeta `design/` guarda la propuesta de interfaz.
+
+Aviso: software en desarrollo, no certificado como producto sanitario; no usar para diagnóstico.

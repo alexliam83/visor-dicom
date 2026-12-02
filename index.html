@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: ws://localhost:5173">
+  <title>Visor DICOM</title>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v18M3 12h18"></path></svg>
+      <div><b>Visor DICOM</b><small id="status">Local · sin PACS conectado</small></div>
+    </div>
+    <div id="toolGroups" style="display: contents"></div>
+    <div class="group" role="group" aria-label="Disposición" id="layouts"></div>
+    <div class="spacer"></div>
+    <div class="group" role="group" aria-label="Tema" id="themes"></div>
+    <button class="btn" id="btnOpen" title="Abrir archivos (Ctrl+O). Mayús+clic: abrir carpeta">Abrir…</button>
+    <button class="btn primary" id="btnExport" title="Exportar captura del visor activo (Ctrl+S)">Exportar</button>
+  </header>
+
+  <div class="body">
+    <aside class="left" aria-label="Estudios y series">
+      <div class="section">
+        <label class="label" for="search">Estudios</label>
+        <input id="search" class="input" type="search" placeholder="Paciente, ID, fecha…">
+      </div>
+      <div class="studies" id="studies"></div>
+      <div class="series" id="series"></div>
+      <div class="empty-side" id="emptySide">
+        Abre archivos o una carpeta con <b>Abrir…</b>, o arrástralos a la ventana.<br>
+        Atajo: Ctrl+O (archivos) · Ctrl+Mayús+O (carpeta o CD).
+      </div>
+    </aside>
+
+    <main class="center">
+      <div class="mprbar" id="mprBar" hidden>
+        <b id="mprTitle">MPR</b>
+        <div class="group" role="group" aria-label="Modo de proyección" id="mprModes"></div>
+        <label for="slab" class="muted">Grosor de slab</label>
+        <input id="slab" type="range" min="1" max="60" value="10">
+        <span class="mono" id="slabVal">10 mm</span>
+        <label for="preset3d" class="muted">Preset 3D</label>
+        <select id="preset3d"></select>
+        <div class="spacer"></div>
+        <button class="btn" id="btnExitMpr">Volver a la rejilla</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="grid" id="mprGrid" hidden></div>
+      <div class="cinebar" id="cineBar">
+        <button class="ibtn" id="btnCine" aria-label="Reproducir cine (Espacio)" title="Reproducir cine (Espacio)" style="border: 1px solid var(--line2); background: var(--raised)"></button>
+        <label for="fps">FPS</label>
+        <input id="fps" type="number" min="1" max="60" value="15">
+        <label for="slice">Corte</label>
+        <input id="slice" type="range" min="1" max="1" value="1">
+        <span class="mono" id="sliceVal">– / –</span>
+        <span class="pill" id="syncPill" hidden>Sincronización: posición + W/L</span>
+      </div>
+    </main>
+
+    <aside class="right" aria-label="Panel derecho">
+      <section class="section">
+        <h2>Ventana / nivel</h2>
+        <div class="presets" id="presets"></div>
+      </section>
+      <section class="section">
+        <h2 id="measTitle">Mediciones (0)</h2>
+        <div class="meas" id="meas"><span class="muted">Sin mediciones</span></div>
+      </section>
+      <section class="section" style="border-bottom: 0">
+        <h2>Imagen</h2>
+        <div id="info" style="display: flex; flex-direction: column; gap: 6px"><span class="muted">Sin imagen</span></div>
+        <button class="btn" id="btnTags2" style="margin-top: 6px">Ver todas las etiquetas DICOM</button>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<dialog class="dialog" id="tagsDialog" aria-labelledby="tagsTitle">
+  <header class="dhead">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9zM8 8h.01"></path></svg>
+    <div><h1 id="tagsTitle">Etiquetas DICOM</h1><small id="tagsSub"></small></div>
+    <div class="group" style="margin-left: 16px">
+      <button class="ibtn" id="tagsPrev" aria-label="Imagen anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+      <span class="mono" id="tagsImg" style="min-width: 110px; text-align: center; font-size: 12px"></span>
+      <button class="ibtn" id="tagsNext" aria-label="Imagen siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+    </div>
+    <label class="check"><input type="checkbox" id="tagsFollow" checked> Seguir al visor activo</label>
+    <div class="spacer"></div>
+    <button class="ibtn" id="tagsClose" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+  </header>
+  <div class="dtools">
+    <input id="tagsQ" class="input" type="search" placeholder="Etiqueta, nombre o valor (p. ej. 0028,0030)" style="width: 300px" aria-label="Buscar etiqueta">
+    <div id="tagsCats" style="display: flex; flex-wrap: wrap; gap: 4px" role="group" aria-label="Categoría"></div>
+    <div class="spacer"></div>
+    <label class="check"><input type="checkbox" id="tagsPriv"> Privadas</label>
+    <label class="check"><input type="checkbox" id="tagsDiff" checked> Resaltar cambios entre imágenes</label>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tags">
+      <thead><tr><th style="width: 150px">Etiqueta</th><th style="width: 270px">Nombre</th><th style="width: 44px">VR</th><th style="width: 64px; text-align: right">Long.</th><th>Valor</th></tr></thead>
+      <tbody id="tagsBody"></tbody>
+    </table>
+  </div>
+  <footer class="dfoot">
+    <span id="tagsCount"></span>
+    <span>Sintaxis: <b id="tagsTs"></b></span>
+    <span>Archivo: <b id="tagsFile"></b></span>
+    <div class="spacer"></div>
+    <button class="btn" id="tagsCopy">Copiar selección</button>
+    <button class="btn" id="tagsTxt">Exportar TXT</button>
+    <button class="btn primary" id="tagsJson">Exportar JSON</button>
+  </footer>
+</dialog>
+
+<dialog class="dialog" id="promptDialog">
+  <form method="dialog">
+    <label for="promptInput" id="promptLabel">Texto de la anotación</label>
+    <input id="promptInput" class="input" autocomplete="off">
+    <div class="row">
+      <button class="btn" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn primary" value="ok">Aceptar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="overlay-drop" id="dropOverlay" hidden>Suelta aquí archivos o carpetas DICOM</div>
+<div class="toast" id="toast" hidden></div>
+<div class="progress" id="progress" style="width: 0"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

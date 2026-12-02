@@ -5,8 +5,10 @@ contextBridge.exposeInMainWorld('api', {
   scanPaths: (paths) => ipcRenderer.invoke('scan-paths', paths),
   readFile: (p) => ipcRenderer.invoke('read-file', p),
   savePng: (dataUrl, name) => ipcRenderer.invoke('save-png', dataUrl, name),
+  saveText: (text, name) => ipcRenderer.invoke('save-text', text, name),
   pathForFile: (f) => webUtils.getPathForFile(f),
   onMenu: (cb) => ipcRenderer.on('menu', (_e, cmd) => cb(cmd)),
   onScanProgress: (cb) => ipcRenderer.on('scan-progress', (_e, p) => cb(p)),
   onStudiesLoaded: (cb) => ipcRenderer.on('studies-loaded', (_e, s) => cb(s)),
 });
+contextBridge.exposeInMainWorld('platform', { setTheme: (m) => ipcRenderer.invoke('set-theme', m) });
