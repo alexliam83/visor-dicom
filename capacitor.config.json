@@ -1,0 +1,13 @@
+{
+  "appId": "com.visordicom.app",
+  "appName": "Visor DICOM",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#07090c",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

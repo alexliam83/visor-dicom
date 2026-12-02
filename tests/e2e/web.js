@@ -1,11 +1,18 @@
 // Prueba de la versión web (navegador) servida con `vite preview`.
 // Requiere: VISOR_ORTHANC=http://localhost:8042 npx vite preview  (Orthanc con usuario visor / clave)
-const { chromium } = require('playwright');
+// Variables: BROWSER=chromium|webkit, TESTDATA (carpeta), ZIP_A, ZIP_B (ZIP de estudios), DW=1 para probar DICOMweb
+const pw = require('playwright');
+const BROWSER = process.env.BROWSER || 'chromium';
+const TESTDATA = process.env.TESTDATA || '/home/user/testdata';
+const ZIP_A = process.env.ZIP_A || '/home/user/realdata/tcia/MR_prostata.zip';
+const ZIP_B = process.env.ZIP_B || '/home/user/realdata/tcia/MG_mamografia.zip';
+const DW = process.env.DW !== '0';
 const fs = require('fs');
 const OUT = process.argv[2];
 const URL_ = process.argv[3] || 'http://localhost:4173/';
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await pw[BROWSER].launch(BROWSER === 'chromium' ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
+  console.log('navegador', BROWSER, browser.version());
   const page = await browser.newPage({ viewport: { width: 1600, height: 950 }, acceptDownloads: true });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -17,19 +24,19 @@ const URL_ = process.argv[3] || 'http://localhost:4173/';
 
   // 1) Abrir archivos con el selector
   let [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#btnOpen')]);
-  await chooser.setFiles(fs.readdirSync('/home/user/testdata').map((f) => '/home/user/testdata/' + f));
+  await chooser.setFiles(fs.readdirSync(TESTDATA).map((f) => `${TESTDATA}/${f}`));
   await page.waitForTimeout(5000);
   console.log('selector de archivos', JSON.stringify(await count()));
   await page.screenshot({ path: OUT + '/web-1.png' });
 
   // 2) Abrir ZIP con el selector
   [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#btnOpen')]);
-  await chooser.setFiles('/home/user/realdata/tcia/MR_prostata.zip');
+  await chooser.setFiles(ZIP_A);
   await page.waitForTimeout(5000);
   console.log('ZIP con selector', JSON.stringify(await count()));
 
   // 3) Soltar un archivo
-  const b64 = fs.readFileSync('/home/user/realdata/tcia/MG_mamografia.zip').toString('base64');
+  const b64 = fs.readFileSync(ZIP_B).toString('base64');
   await page.evaluate((b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const dt = new DataTransfer();
@@ -47,20 +54,22 @@ const URL_ = process.argv[3] || 'http://localhost:4173/';
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#btnExport')]);
   console.log('captura descargada:', dl.suggestedFilename());
 
-  // 5) MPR de la RM
+  // 5) MPR de la serie con más cortes
   await page.evaluate(async () => {
     const V = window.__visor;
-    const se = [...V.S.studies.values()].flatMap((s) => [...s.series.values()]).find((x) => x.modality === 'MR');
+    const se = [...V.S.studies.values()].flatMap((s) => [...s.series.values()]).sort((a, b) => b.instances.length - a.instances.length)[0];
     await V.loadSeriesInto(0, se.uid);
     V.S.active = 0;
     await V.enterMpr(false);
   });
   await page.waitForTimeout(8000);
+  console.log('MPR:', await page.evaluate(() => ({ activo: !!window.__visor.S.mpr, lienzos: document.querySelectorAll('#mprGrid canvas').length })));
   await page.screenshot({ path: OUT + '/web-2-mpr.png' });
   await page.evaluate(() => window.__visor.exitMpr());
   await page.waitForTimeout(1500);
 
   // 6) DICOMweb desde el navegador (Orthanc a través del proxy de vite preview)
+  if (!DW) { console.log('errores:', errs.slice(0, 10)); await browser.close(); process.exit(errs.length ? 1 : 0); }
   await page.keyboard.press('Control+p');
   await page.waitForTimeout(800);
   const f = page.locator('#pacsForm');
@@ -84,4 +93,5 @@ const URL_ = process.argv[3] || 'http://localhost:4173/';
   await page.screenshot({ path: OUT + '/web-3-pacs.png' });
   console.log('errores:', errs.slice(0, 10));
   await browser.close();
+  process.exit(errs.length ? 1 : 0);
 })().catch((e) => { console.error('FALLO', e); process.exit(1); });

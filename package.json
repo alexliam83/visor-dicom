@@ -10,7 +10,8 @@
     "dist:win": "vite build && electron-builder --win",
     "dist:mac": "vite build && electron-builder --mac",
     "dist:linux": "vite build && electron-builder --linux",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "ios": "vite build && cap sync ios"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +21,11 @@
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/share": "^8.0.3",
     "@cornerstonejs/core": "^3.33.5",
     "@cornerstonejs/dicom-image-loader": "^3.33.5",
     "@cornerstonejs/tools": "^3.33.5",

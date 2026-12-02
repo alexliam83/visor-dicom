@@ -72,7 +72,26 @@ export function createWebPlatform() {
     }
   }
 
+  const native = !!window.Capacitor?.isNativePlatform?.();
+
+  // iOS (Capacitor): las descargas no existen en el WebView; se guarda el
+  // archivo en la caché de la app y se abre la hoja de compartir de iOS.
+  async function shareNative(blob, name) {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const { Share } = await import('@capacitor/share');
+    const data = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+    const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+    try { await Share.share({ title: name, files: [uri] }); } catch { return false; } // cancelado
+    return true;
+  }
+
   function download(blob, name) {
+    if (native) return shareNative(blob, name);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -110,7 +129,7 @@ export function createWebPlatform() {
   const wrap = async (fn) => { try { return { ok: true, data: await fn() }; } catch (e) { return { ok: false, error: e.message || String(e) }; } };
 
   return {
-    kind: 'web',
+    kind: native ? 'ios' : 'web',
     canOpenFolders: 'webkitdirectory' in document.createElement('input'),
     on(event, cb) { handlers[event].push(cb); },
 

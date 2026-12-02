@@ -37,6 +37,21 @@ python3 scripts/gen_test_data.py testdata
 - macOS: `npm run dist:mac` (genera `.dmg`, sin firmar).
 - Cada push a `main` compila los instaladores de Windows y macOS en GitHub Actions; se descargan desde la pestaña *Actions* → ejecución → *Artifacts*.
 
+## iPad y iPhone
+
+La misma interfaz se empaqueta como app nativa de iOS con Capacitor (carpeta `ios/`).
+
+```bash
+npm run build && npx cap sync ios
+npx cap open ios      # abre el proyecto en Xcode (necesita un Mac)
+```
+
+En iOS no hay rutas de disco: los estudios se abren desde la app Archivos (también ZIP) o por DICOMweb, y las capturas se guardan con la hoja de compartir. Gestos: pellizcar con dos dedos para zoom y mover, tres dedos para recorrer cortes, doble toque para maximizar.
+
+Cada push compila la app para el simulador de iPad en GitHub Actions (flujo *iOS*) y prueba la versión web con WebKit, el motor de Safari. Las capturas quedan en *Artifacts*.
+
+Para instalarla en un iPad real hace falta una cuenta de Apple Developer y firmar desde Xcode.
+
 ## Probar el cliente DICOMweb
 
 Cualquier servidor DICOMweb sirve (Orthanc, dcm4chee, Google Healthcare, Azure…). Para probar rápido, el PACS público de demostración de Orthanc:

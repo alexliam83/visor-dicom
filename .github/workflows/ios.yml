@@ -1,0 +1,77 @@
+name: iOS (iPad / iPhone)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # La versión web con WebKit, el motor de Safari y de todas las apps de iOS.
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Datos de prueba sintéticos
+        run: |
+          python3 -m pip install --quiet --break-system-packages pydicom numpy || python3 -m pip install --quiet pydicom numpy
+          python3 scripts/gen_test_data.py "$RUNNER_TEMP/testdata"
+          cd "$RUNNER_TEMP/testdata" && zip -q ../ct.zip CT00*.dcm && zip -q ../dx.zip DX0001.dcm
+      - run: npm run build
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install webkit
+      - name: Prueba con WebKit
+        run: |
+          mkdir -p capturas
+          npx vite preview --port 4173 > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
+          BROWSER=webkit DW=0 TESTDATA="$RUNNER_TEMP/testdata" ZIP_A="$RUNNER_TEMP/ct.zip" ZIP_B="$RUNNER_TEMP/dx.zip" node tests/e2e/web.js capturas
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: capturas-webkit
+          path: capturas
+
+  # App nativa de iOS compilada para el simulador, abierta en un iPad simulado.
+  simulador:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Compilar para el simulador
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
+      - name: Abrir en un iPad simulado
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPad')]; print(c[-1]['udid']); print(c[-1]['name'], file=sys.stderr)")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$UDID" com.visordicom.app
+          sleep 30
+          mkdir -p capturas
+          xcrun simctl io "$UDID" screenshot capturas/ipad.png
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "App"' > capturas/registro-app.txt || true
+          grep -iE "error|⚡️" capturas/registro-app.txt | tail -40 || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: capturas-ios
+          path: capturas
