@@ -972,7 +972,8 @@ function setupDrop() {
   // 'Files' porque en Linux/Wayland a veces solo llega 'text/uri-list'.
   const external = (e) => {
     const t = [...(e.dataTransfer?.types || [])];
-    return !t.includes('text/x-series') && (t.includes('Files') || t.includes('text/uri-list') || t.length === 0);
+    if (e.type === 'drop' || e.type === 'dragenter') console.info(`[arrastre] ${e.type}: tipos =`, t.join(', ') || '(ninguno)');
+    return !t.includes('text/x-series');
   };
   let depth = 0;
   const hide = () => { depth = 0; $('dropOverlay').hidden = true; };
@@ -1000,6 +1001,13 @@ function setupDrop() {
     if (!paths.length) {
       const uris = (dt.getData('text/uri-list') || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith('file://'));
       uris.forEach((u) => { try { paths.push(decodeURIComponent(new URL(u).pathname)); } catch { /* */ } });
+    }
+    if (!paths.length) {
+      const txt = (dt.getData('text/plain') || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      txt.forEach((l) => {
+        if (l.startsWith('file://')) { try { paths.push(decodeURIComponent(new URL(l).pathname)); } catch { /* */ } }
+        else if (l.startsWith('/') || /^[a-zA-Z]:\\/.test(l)) paths.push(l);
+      });
     }
     try {
       if (paths.length) {

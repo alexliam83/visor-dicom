@@ -9,6 +9,13 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ]);
 const DIST = path.join(__dirname, '..', 'dist');
+
+// En Linux con Wayland, arrastrar archivos desde otras aplicaciones a Electron
+// falla a menudo. Usamos X11 (XWayland), salvo que se pida otra cosa con
+// --ozone-platform=... o VISOR_WAYLAND=1.
+if (process.platform === 'linux' && !process.env.VISOR_WAYLAND && !process.argv.some((a) => a.startsWith('--ozone-platform'))) {
+  app.commandLine.appendSwitch('ozone-platform', 'x11');
+}
 const fs = require('fs/promises');
 const fsSync = require('fs');
 const os = require('os');
